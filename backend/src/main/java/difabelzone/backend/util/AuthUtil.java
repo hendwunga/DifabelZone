@@ -1,44 +1,42 @@
 package difabelzone.backend.util;
 
-import difabelzone.backend.models.User;
-import difabelzone.backend.repositories.UserRepository;
-import org.springframework.beans.factory.annotation.Autowired;
+import difabelzone.backend.config.security.UserDetailsImpl;
+import difabelzone.backend.entity.User;
+import difabelzone.backend.repository.UserRepository;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Component;
-
 
 @Component
 public class AuthUtil {
 
-     @Autowired
-     UserRepository userRepository;
+     private final UserRepository userRepository;
 
-     public String loggedInEmail(){
-          Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-          User user = userRepository.findByUserName(authentication.getName())
-                  .orElseThrow(() -> new UsernameNotFoundException("User Not Found with username: " + authentication.getName()));
-
-          return user.getEmail();
+     public AuthUtil(UserRepository userRepository) {
+          this.userRepository = userRepository;
      }
 
-     public Long loggedInUserId(){
+     private UserDetailsImpl getPrincipal() {
           Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-          User user = userRepository.findByUserName(authentication.getName())
-                  .orElseThrow(() -> new UsernameNotFoundException("User Not Found with username: " + authentication.getName()));
-
-          return user.getUserId();
+          if (authentication != null && authentication.getPrincipal() instanceof UserDetailsImpl userDetails) {
+               return userDetails;
+          }
+          return null;
      }
 
-     public User loggedInUser(){
-          Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-
-          User user = userRepository.findByUserName(authentication.getName())
-                  .orElseThrow(() -> new UsernameNotFoundException("User Not Found with username: " + authentication.getName()));
-          return user;
-
+     public String loggedInEmail() {
+          UserDetailsImpl principal = getPrincipal();
+          return principal != null ? principal.getEmail() : null;
      }
 
+     public Long loggedInUserId() {
+          UserDetailsImpl principal = getPrincipal();
+          return principal != null ? principal.getId() : null;
+     }
 
+     public User loggedInUser() {
+          UserDetailsImpl principal = getPrincipal();
+          if (principal == null) return null;
+          return userRepository.findById(principal.getId()).orElse(null);
+     }
 }

@@ -1,7 +1,7 @@
 package difabelzone.backend.exception;
 
 public class ResourceNotFoundException extends RuntimeException{
-//    private static final long serialVersionUID = 1L;
+    private static final long serialVersionUID = 1L;
     String resourceName;
     String field;
     String fieldName;

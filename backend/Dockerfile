@@ -1,31 +1,32 @@
 # Build stage
-FROM maven:3.9.9-openjdk-23 AS build
+FROM maven:3.9.9-eclipse-temurin-17 AS build
 WORKDIR /build
-
 COPY pom.xml .
-RUN mvn dependency:go-offline
-
+RUN mvn dependency:go-offline -B
 COPY src ./src
-RUN mvn clean package -DskipTests
+RUN mvn clean package -DskipTests -B
 
-# Run stage
-FROM amazoncorretto:17-alpine
+# Run stage — minimal JRE with busybox for healthcheck
+FROM eclipse-temurin:17-jre-alpine
 ARG PROFILE=dev
 ARG APP_VERSION=0.0.1-SNAPSHOT
 
-WORKDIR /app
-COPY --from=build /build/target/backend-*.jar /app/
+RUN addgroup -S appgroup && adduser -S appuser -G appgroup
 
-RUN addgroup --system appgroup && adduser --system appuser --ingroup appgroup
+WORKDIR /app
+COPY --from=build /build/target/backend-*.jar /app/app.jar
+
+RUN chown -R appuser:appgroup /app
 USER appuser
 
 EXPOSE 8088
 
-ENV DB_URL=jdbc:postgresql://postgres-sql-zd:5432/zone-difabel
-ENV JAR_VERSION=${APP_VERSION}
+ENV JAVA_OPTS="-Xms256m -Xmx512m"
+ENV SPRING_PROFILES_ACTIVE=${PROFILE}
 
 VOLUME /app/logs
 
-HEALTHCHECK --interval=30s --timeout=10s --retries=3 CMD curl -f http://localhost:8088/api/v1/actuator/health || exit 1
+HEALTHCHECK --interval=30s --timeout=10s --retries=3 \
+  CMD wget -q --spider http://localhost:8088/api/v1/public/categories || exit 1
 
-CMD java -jar -Dspring.datasource.url=${DB_URL} backend-${JAR_VERSION}.jar
+ENTRYPOINT ["sh", "-c", "java $JAVA_OPTS -jar /app/app.jar --spring.profiles.active=$SPRING_PROFILES_ACTIVE"]

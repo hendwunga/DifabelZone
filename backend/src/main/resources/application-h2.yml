@@ -1,0 +1,60 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:zone-difabel;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+    database-platform: org.hibernate.dialect.H2Dialect
+    open-in-view: true
+  flyway:
+    enabled: false
+  cache:
+    type: simple
+  application:
+    security:
+      jwt:
+        secret-key: ${JWT_SECRET:fw9o87DcKWuto23KkrukJk+BxsEDvclFO15jzGigFEHhUFIA5IBv0iuLs6x3Sbx3}
+        expiration: 1800000
+        secure-cookie: false
+        jwtCookieName: difabelZoneEcommerce
+        refresh-cookie-name: difabelZoneRefresh
+        refresh-expiration: 604800000
+    file:
+      images:
+        photos-output-path: images/
+    image:
+      base.url: http://localhost:8088/images
+    frontend:
+      url: http://localhost:5173/
+    sendgrid:
+      api-key: ${SENDGRID_API_KEY:}
+      from-email: noreply@difabelzone.com
+server:
+  port: 8088
+
+app:
+  rate-limit:
+    enabled: false
+    default-max: 120
+    auth-max: 10
+  captcha:
+    enabled: false
+    secret-key: ""
+
+logging:
+  level:
+    org.springframework: INFO
+    org.hibernate.SQL: INFO
+    org.springframework.security: INFO
+    difabelzone.backend: DEBUG

@@ -1,0 +1,6 @@
+.env
+*.log
+target/
+.DS_Store
+*.swp
+*.swo

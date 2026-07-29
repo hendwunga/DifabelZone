@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: difabelzone-config
+  namespace: difabelzone
+data:
+  SPRING_PROFILES_ACTIVE: docker
+  DB_URL: jdbc:postgresql://postgres:5432/zone-difabel
+  REDIS_HOST: difabelzone-redis
+  REDIS_PORT: "6379"

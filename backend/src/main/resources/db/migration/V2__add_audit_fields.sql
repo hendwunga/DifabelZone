@@ -1,0 +1,14 @@
+ALTER TABLE users ADD COLUMN created_at TIMESTAMP;
+ALTER TABLE users ADD COLUMN updated_at TIMESTAMP;
+ALTER TABLE users ADD COLUMN created_by VARCHAR(50);
+ALTER TABLE users ADD COLUMN updated_by VARCHAR(50);
+
+ALTER TABLE product ADD COLUMN created_at TIMESTAMP;
+ALTER TABLE product ADD COLUMN updated_at TIMESTAMP;
+ALTER TABLE product ADD COLUMN created_by VARCHAR(50);
+ALTER TABLE product ADD COLUMN updated_by VARCHAR(50);
+
+ALTER TABLE categories ADD COLUMN created_at TIMESTAMP;
+ALTER TABLE categories ADD COLUMN updated_at TIMESTAMP;
+ALTER TABLE categories ADD COLUMN created_by VARCHAR(50);
+ALTER TABLE categories ADD COLUMN updated_by VARCHAR(50);

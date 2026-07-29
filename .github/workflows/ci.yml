@@ -1,0 +1,121 @@
+name: CI Pipeline
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+env:
+  JAVA_VERSION: '17'
+  JAVA_DISTRIBUTION: 'temurin'
+
+jobs:
+  compile:
+    name: Compile
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v4
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          distribution: ${{ env.JAVA_DISTRIBUTION }}
+          cache: maven
+
+      - name: Compile
+        run: cd backend && ./mvnw compile -q -B
+
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    needs: compile
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v4
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          distribution: ${{ env.JAVA_DISTRIBUTION }}
+          cache: maven
+
+      - name: Run tests
+        run: cd backend && ./mvnw test -B
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: backend/target/surefire-reports/
+
+  build:
+    name: Build JAR
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v4
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          distribution: ${{ env.JAVA_DISTRIBUTION }}
+          cache: maven
+
+      - name: Build JAR
+        run: cd backend && ./mvnw clean package -DskipTests -B
+
+      - name: Upload JAR artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-jar
+          path: backend/target/backend-*.jar
+
+  docker:
+    name: Docker Build & Smoke Test
+    runs-on: ubuntu-latest
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download JAR
+        uses: actions/download-artifact@v4
+        with:
+          name: backend-jar
+          path: backend/target/
+
+      - name: Build Docker image
+        run: |
+          docker build \
+            --build-arg APP_VERSION=0.0.1-SNAPSHOT \
+            -t difabelzone-backend:${{ github.sha }} \
+            -t difabelzone-backend:latest \
+            backend/
+
+      - name: Smoke test
+        run: |
+          docker run -d --name difabelzone-test \
+            -p 8088:8088 \
+            -e SPRING_PROFILES_ACTIVE=h2 \
+            -e JWT_SECRET=${{ secrets.JWT_SECRET || 'test-secret-key-for-ci-32chars-minimum-length!!' }} \
+            difabelzone-backend:${{ github.sha }}
+          sleep 20
+          echo "=== Health check ==="
+          curl -sf http://localhost:8088/api/v1/public/categories | head -c 100
+          echo ""
+          echo "=== OpenAPI spec ==="
+          curl -sf http://localhost:8088/api/v1/v3/api-docs | head -c 100
+          echo ""
+          echo "=== Login ==="
+          curl -sf -X POST http://localhost:8088/api/v1/auth/signin \
+            -H "Content-Type: application/json" \
+            -d '{"username":"user1","password":"password1"}' | head -c 100
+          echo ""
+          echo "=== Donation wishlists ==="
+          curl -sf http://localhost:8088/api/v1/public/donation-wishlists | head -c 100
+          echo ""
+          docker stop difabelzone-test

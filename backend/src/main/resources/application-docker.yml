@@ -1,0 +1,74 @@
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/zone-difabel}
+    username: postgres
+    password: postgres
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+    database: postgresql
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
+    open-in-view: true
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    baseline-version: 0
+    locations: classpath:db/migration
+  cache:
+    type: redis
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      timeout: 2000
+  application:
+    security:
+      jwt:
+        secret-key: ${JWT_SECRET}
+        expiration: 1800000
+        jwtCookieName: difabelZoneEcommerce
+        refresh-cookie-name: difabelZoneRefresh
+        refresh-expiration: 604800000
+    file:
+      images:
+        photos-output-path: images/
+    image:
+      base.url: http://localhost:8088/images
+    frontend:
+      url: http://localhost:5173/
+    sendgrid:
+      api-key: ${SENDGRID_API_KEY}
+      from-email: noreply@difabelzone.com
+server:
+  port: 8088
+app:
+  rate-limit:
+    enabled: true
+    default-max: 120
+    auth-max: 10
+  captcha:
+    enabled: true
+    secret-key: ${RECAPTCHA_SECRET_KEY}
+
+logging:
+  level:
+    org.springframework: INFO
+    org.hibernate.SQL: WARN
+    difabelzone.backend: INFO
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: when-authorized
+  metrics:
+    tags:
+      application: difabelzone-backend
