@@ -100,6 +100,7 @@ public class AuthController {
 
            UserDetailsImpl userDetails = (UserDetailsImpl) authentication.getPrincipal();
 
+           String jwt = jwtUtils.generateTokenFromUsername(userDetails.getUsername());
            ResponseCookie jwtCookie = jwtUtils.generateJwtCookie(userDetails);
 
            RefreshToken refreshToken = refreshTokenService.createRefreshToken(userDetails.getId());
@@ -110,7 +111,7 @@ public class AuthController {
                    .collect(Collectors.toList());
 
            UserInfoResponse response = new UserInfoResponse(userDetails.getId(),
-                   userDetails.getUsername(), roles, jwtCookie.toString(), refreshToken.getToken());
+                   userDetails.getUsername(), roles, jwt, refreshToken.getToken());
 
            return ResponseEntity.ok()
                    .header(HttpHeaders.SET_COOKIE, jwtCookie.toString())
@@ -236,6 +237,7 @@ public class AuthController {
                 refreshTokenService.verifyExpiration(refreshToken);
 
                 UserDetailsImpl userDetails = UserDetailsImpl.build(refreshToken.getUser());
+                String jwt = jwtUtils.generateTokenFromUsername(userDetails.getUsername());
                 ResponseCookie jwtCookie = jwtUtils.generateJwtCookie(userDetails);
 
                 RefreshToken newRefreshToken = refreshTokenService.createRefreshToken(userDetails.getId());
@@ -246,7 +248,7 @@ public class AuthController {
                         .collect(Collectors.toList());
 
                 UserInfoResponse response = new UserInfoResponse(userDetails.getId(),
-                        userDetails.getUsername(), roles, jwtCookie.toString(), newRefreshToken.getToken());
+                        userDetails.getUsername(), roles, jwt, newRefreshToken.getToken());
 
                 return ResponseEntity.ok()
                         .header(HttpHeaders.SET_COOKIE, jwtCookie.toString())
