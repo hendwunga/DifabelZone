@@ -1,0 +1,4422 @@
+{
+  "openapi" : "3.1.0",
+  "info" : {
+    "contact" : {
+      "email" : "hendrowunga073@gmail.com",
+      "name" : "Hendro Wunga",
+      "url" : "https://github.com/hendrowunga/DifabelZone"
+    },
+    "description" : "Backend APIs for E-Commerce app",
+    "license" : {
+      "name" : "License",
+      "url" : "/"
+    },
+    "title" : "E-Commerce DifabelZone Application",
+    "version" : "v1.0.0"
+  },
+  "externalDocs" : {
+    "description" : "E-Commerce App Documentation",
+    "url" : "http://localhost:8088/api/v1/swagger-ui/index.html"
+  },
+  "servers" : [ {
+    "url" : "http://localhost:8088/api/v1",
+    "description" : "Generated server url"
+  } ],
+  "security" : [ {
+    "JWT Cookie" : [ ]
+  } ],
+  "tags" : [ {
+    "description" : "Download OpenAPI specification for frontend development",
+    "name" : "OpenAPI Export"
+  }, {
+    "description" : "User registration, login, and logout",
+    "name" : "Authentication"
+  }, {
+    "description" : "Manage product image gallery",
+    "name" : "Product Image"
+  }, {
+    "description" : "Product CRUD and search operations",
+    "name" : "Product"
+  }, {
+    "description" : "User profile management",
+    "name" : "User Profile"
+  }, {
+    "description" : "User notifications management",
+    "name" : "Notification"
+  }, {
+    "description" : "User wishlist management",
+    "name" : "Wishlist"
+  }, {
+    "description" : "Order placement and history",
+    "name" : "Order"
+  }, {
+    "description" : "Sales reporting and analytics (Admin only)",
+    "name" : "Sales Report"
+  }, {
+    "description" : "Shopping cart management",
+    "name" : "Cart"
+  }, {
+    "description" : "Public donation wishlists for assistive devices",
+    "name" : "Donation Wishlist"
+  }, {
+    "description" : "Product reviews and ratings",
+    "name" : "Review"
+  }, {
+    "description" : "Messaging between users",
+    "name" : "Message"
+  }, {
+    "description" : "Admin manages Disability-Owned Business (DOB) badge verification",
+    "name" : "Admin Badge"
+  }, {
+    "description" : "Order status tracking and updates",
+    "name" : "Order Status"
+  }, {
+    "description" : "Admin dashboard stats and coupon management",
+    "name" : "Dashboard"
+  }, {
+    "description" : "Flash sale management",
+    "name" : "Flash Sale"
+  }, {
+    "description" : "Product category management",
+    "name" : "Category"
+  }, {
+    "description" : "Shipping address management",
+    "name" : "Address"
+  } ],
+  "paths" : {
+    "/addresses" : {
+      "get" : {
+        "description" : "Get all addresses in the system (Admin)",
+        "operationId" : "getAddresses",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 50
+          }
+        }, {
+          "in" : "query",
+          "name" : "sortBy",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "addressId"
+          }
+        }, {
+          "in" : "query",
+          "name" : "sortOrder",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "asc"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PagedResponseAddressDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get all addresses",
+        "tags" : [ "Address" ]
+      },
+      "post" : {
+        "description" : "Add a new shipping address",
+        "operationId" : "createAddress",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AddressDTO"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AddressDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Create address",
+        "tags" : [ "Address" ]
+      }
+    },
+    "/addresses/{addressId}" : {
+      "delete" : {
+        "operationId" : "deleteAddress",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "addressId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Delete address",
+        "tags" : [ "Address" ]
+      },
+      "get" : {
+        "operationId" : "getAddressById",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "addressId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AddressDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get address by ID",
+        "tags" : [ "Address" ]
+      },
+      "put" : {
+        "operationId" : "updateAddress",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "addressId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AddressDTO"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AddressDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Update address",
+        "tags" : [ "Address" ]
+      }
+    },
+    "/admin/badges/pending" : {
+      "get" : {
+        "operationId" : "getPendingBadges",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/UserProfileDTO"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "List pending badge verifications",
+        "tags" : [ "Admin Badge" ]
+      }
+    },
+    "/admin/badges/{userId}/approve" : {
+      "post" : {
+        "operationId" : "approveBadge",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "userId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UserProfileDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Approve DOB badge for a user",
+        "tags" : [ "Admin Badge" ]
+      }
+    },
+    "/admin/badges/{userId}/reject" : {
+      "post" : {
+        "operationId" : "rejectBadge",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "userId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UserProfileDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Reject/remove DOB badge for a user",
+        "tags" : [ "Admin Badge" ]
+      }
+    },
+    "/admin/categories" : {
+      "post" : {
+        "description" : "Create a new category (Admin only)",
+        "operationId" : "createCategory",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CategoryDTO"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CategoryDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Create category",
+        "tags" : [ "Category" ]
+      }
+    },
+    "/admin/categories/{categoryId}" : {
+      "delete" : {
+        "description" : "Delete a category by ID (Admin only)",
+        "operationId" : "deleteCategory",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "categoryId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CategoryDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Delete category",
+        "tags" : [ "Category" ]
+      },
+      "put" : {
+        "description" : "Update category name (Admin only)",
+        "operationId" : "updateCategory",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "categoryId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CategoryDTO"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CategoryDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Update category",
+        "tags" : [ "Category" ]
+      }
+    },
+    "/admin/categories/{categoryId}/products" : {
+      "post" : {
+        "description" : "Add a new product to a category (Admin only)",
+        "operationId" : "addProduct",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "categoryId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ProductDTO"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProductDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Create product",
+        "tags" : [ "Product" ]
+      }
+    },
+    "/admin/coupons" : {
+      "post" : {
+        "description" : "Create a new discount coupon (Admin only)",
+        "operationId" : "createCoupon",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CouponDTO"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CouponDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Create coupon",
+        "tags" : [ "Dashboard" ]
+      }
+    },
+    "/admin/dashboard" : {
+      "get" : {
+        "description" : "Get aggregated dashboard statistics (Admin only)",
+        "operationId" : "getDashboard",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DashboardStatsDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get dashboard stats",
+        "tags" : [ "Dashboard" ]
+      }
+    },
+    "/admin/flash-sales" : {
+      "post" : {
+        "description" : "Create a new flash sale (Admin only)",
+        "operationId" : "createFlashSale",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FlashSaleDTO"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FlashSaleDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Create flash sale",
+        "tags" : [ "Flash Sale" ]
+      }
+    },
+    "/admin/flash-sales/{flashSaleId}" : {
+      "delete" : {
+        "description" : "Delete a flash sale (Admin only)",
+        "operationId" : "deleteFlashSale",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "flashSaleId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "object",
+                  "additionalProperties" : {
+                    "type" : "string"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Delete flash sale",
+        "tags" : [ "Flash Sale" ]
+      }
+    },
+    "/admin/orders/{orderId}/status" : {
+      "put" : {
+        "description" : "Update the status of an order (Admin only)",
+        "operationId" : "updateOrderStatus",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "orderId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "query",
+          "name" : "status",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "note",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrderStatusDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Update order status",
+        "tags" : [ "Order Status" ]
+      }
+    },
+    "/admin/products/images/{imageId}" : {
+      "delete" : {
+        "operationId" : "deleteProductImage",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "imageId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "object",
+                  "additionalProperties" : {
+                    "type" : "string"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Delete product image",
+        "tags" : [ "Product Image" ]
+      }
+    },
+    "/admin/products/{productId}" : {
+      "delete" : {
+        "description" : "Delete a product (Admin only)",
+        "operationId" : "deleteProduct",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "productId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProductDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Delete product",
+        "tags" : [ "Product" ]
+      },
+      "put" : {
+        "description" : "Update product details (Admin only)",
+        "operationId" : "updateProduct",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "productId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ProductDTO"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProductDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Update product",
+        "tags" : [ "Product" ]
+      }
+    },
+    "/admin/products/{productId}/images" : {
+      "post" : {
+        "description" : "Upload image to product gallery (Admin only)",
+        "operationId" : "addProductImage",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "productId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "query",
+          "name" : "isPrimary",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "type" : [ "object" ],
+                "example" : null,
+                "properties" : {
+                  "image" : {
+                    "type" : [ "string" ],
+                    "format" : "binary",
+                    "example" : null
+                  }
+                },
+                "required" : [ "image" ]
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProductImageDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Add product image",
+        "tags" : [ "Product Image" ]
+      }
+    },
+    "/admin/products/{productId}/images/{imageId}/primary" : {
+      "put" : {
+        "description" : "Mark an image as the primary product image (Admin only)",
+        "operationId" : "setPrimaryImage",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "productId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "path",
+          "name" : "imageId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "object",
+                  "additionalProperties" : {
+                    "type" : "string"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Set primary image",
+        "tags" : [ "Product Image" ]
+      }
+    },
+    "/admin/reports/daily" : {
+      "get" : {
+        "operationId" : "getDailyReport",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "date",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SalesReportDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get daily sales report",
+        "tags" : [ "Sales Report" ]
+      }
+    },
+    "/admin/reports/monthly" : {
+      "get" : {
+        "operationId" : "getMonthlyReport",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "year",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "in" : "query",
+          "name" : "month",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SalesReportDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get monthly sales report",
+        "tags" : [ "Sales Report" ]
+      }
+    },
+    "/admin/reports/yearly" : {
+      "get" : {
+        "operationId" : "getYearlyReport",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "year",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SalesReportDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get yearly sales report",
+        "tags" : [ "Sales Report" ]
+      }
+    },
+    "/auth/refresh" : {
+      "post" : {
+        "operationId" : "refreshToken",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : { }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Refresh JWT token using refresh token",
+        "tags" : [ "Authentication" ]
+      }
+    },
+    "/auth/signin" : {
+      "post" : {
+        "description" : "Authenticate with username and password. Returns JWT in HttpOnly cookie.",
+        "operationId" : "authenticateUser",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : { }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "User login",
+        "tags" : [ "Authentication" ]
+      }
+    },
+    "/auth/signout" : {
+      "post" : {
+        "operationId" : "signoutUser",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : { }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Logout and blacklist JWT token, revoke refresh token",
+        "tags" : [ "Authentication" ]
+      }
+    },
+    "/auth/signup" : {
+      "post" : {
+        "operationId" : "registerUser",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SignupRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : { }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Register new user",
+        "tags" : [ "Authentication" ]
+      }
+    },
+    "/auth/user" : {
+      "get" : {
+        "operationId" : "getUserDetails",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : { }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get current user details with roles",
+        "tags" : [ "Authentication" ]
+      }
+    },
+    "/auth/username" : {
+      "get" : {
+        "operationId" : "currentUserName",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get current authenticated username",
+        "tags" : [ "Authentication" ]
+      }
+    },
+    "/carts" : {
+      "get" : {
+        "description" : "Get all carts in the system (Admin)",
+        "operationId" : "getCarts",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/CartDTO"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get all carts",
+        "tags" : [ "Cart" ]
+      }
+    },
+    "/carts/products/{productId}/quantity/{operation}" : {
+      "put" : {
+        "description" : "Increment or decrement product quantity in cart",
+        "operationId" : "updateCartProduct",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "productId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "path",
+          "name" : "operation",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CartDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Update product quantity in cart",
+        "tags" : [ "Cart" ]
+      }
+    },
+    "/carts/products/{productId}/quantity/{quantity}" : {
+      "post" : {
+        "description" : "Add a product with specified quantity to the authenticated user's cart",
+        "operationId" : "addProductToCart",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "productId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "path",
+          "name" : "quantity",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CartDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Add product to cart",
+        "tags" : [ "Cart" ]
+      }
+    },
+    "/carts/{cartId}/product/{productId}" : {
+      "delete" : {
+        "operationId" : "deleteProductFromCart",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "cartId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "path",
+          "name" : "productId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Remove product from cart",
+        "tags" : [ "Cart" ]
+      }
+    },
+    "/products/{productId}/image" : {
+      "put" : {
+        "operationId" : "updateProductImage",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "productId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "type" : [ "object" ],
+                "example" : null,
+                "properties" : {
+                  "image" : {
+                    "type" : [ "string" ],
+                    "format" : "binary",
+                    "example" : null
+                  }
+                },
+                "required" : [ "image" ]
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProductDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Update product image",
+        "tags" : [ "Product" ]
+      }
+    },
+    "/public/api-docs/export.json" : {
+      "get" : {
+        "operationId" : "exportJson",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Download OpenAPI spec as pretty-printed JSON",
+        "tags" : [ "OpenAPI Export" ]
+      }
+    },
+    "/public/categories" : {
+      "get" : {
+        "description" : "Public endpoint to list all categories with pagination",
+        "operationId" : "getAllCategories",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "pageNumber",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "pageSize",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 50
+          }
+        }, {
+          "in" : "query",
+          "name" : "sortBy",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "categoryId"
+          }
+        }, {
+          "in" : "query",
+          "name" : "sortOrder",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "asc"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CategoryResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get all categories",
+        "tags" : [ "Category" ]
+      }
+    },
+    "/public/categories/{categoryId}/products" : {
+      "get" : {
+        "operationId" : "getProductsByCategory",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "categoryId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "query",
+          "name" : "pageNumber",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "pageSize",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 50
+          }
+        }, {
+          "in" : "query",
+          "name" : "sortBy",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "productId"
+          }
+        }, {
+          "in" : "query",
+          "name" : "sortOrder",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "asc"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProductResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get products by category",
+        "tags" : [ "Product" ]
+      }
+    },
+    "/public/donation-wishlists" : {
+      "get" : {
+        "description" : "Public endpoint to browse donation campaigns",
+        "operationId" : "getAllWishlists",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 50
+          }
+        }, {
+          "in" : "query",
+          "name" : "sortBy",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "createdAt"
+          }
+        }, {
+          "in" : "query",
+          "name" : "sortOrder",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "desc"
+          }
+        }, {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PagedResponseDonationWishlistDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get all donation wishlists",
+        "tags" : [ "Donation Wishlist" ]
+      }
+    },
+    "/public/donation-wishlists/{wishlistId}" : {
+      "get" : {
+        "operationId" : "getWishlistById",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "wishlistId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DonationWishlistDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get donation wishlist by ID",
+        "tags" : [ "Donation Wishlist" ]
+      }
+    },
+    "/public/donation-wishlists/{wishlistId}/donations" : {
+      "get" : {
+        "operationId" : "getDonations",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "wishlistId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 50
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PagedResponseDonationDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get donations for a wishlist",
+        "tags" : [ "Donation Wishlist" ]
+      }
+    },
+    "/public/flash-sales" : {
+      "get" : {
+        "description" : "Get all currently active flash sales (public)",
+        "operationId" : "getActiveFlashSales",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/FlashSaleDTO"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get active flash sales",
+        "tags" : [ "Flash Sale" ]
+      }
+    },
+    "/public/products" : {
+      "get" : {
+        "description" : "Public paginated product listing with optional filters",
+        "operationId" : "getAllProducts",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "keyword",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "category",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "pageNumber",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "pageSize",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 50
+          }
+        }, {
+          "in" : "query",
+          "name" : "sortBy",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "productId"
+          }
+        }, {
+          "in" : "query",
+          "name" : "sortOrder",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "asc"
+          }
+        }, {
+          "in" : "query",
+          "name" : "minPrice",
+          "required" : false,
+          "schema" : {
+            "type" : "number",
+            "format" : "double"
+          }
+        }, {
+          "in" : "query",
+          "name" : "maxPrice",
+          "required" : false,
+          "schema" : {
+            "type" : "number",
+            "format" : "double"
+          }
+        }, {
+          "in" : "query",
+          "name" : "inStock",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean"
+          }
+        }, {
+          "in" : "query",
+          "name" : "accessibility",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        }, {
+          "in" : "query",
+          "name" : "minAccessibilityScore",
+          "required" : false,
+          "schema" : {
+            "type" : "number",
+            "format" : "double"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProductResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get all products",
+        "tags" : [ "Product" ]
+      }
+    },
+    "/public/products/keyword/{keyword}" : {
+      "get" : {
+        "operationId" : "getProductsByKeyword",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "keyword",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "pageNumber",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "pageSize",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 50
+          }
+        }, {
+          "in" : "query",
+          "name" : "sortBy",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "productId"
+          }
+        }, {
+          "in" : "query",
+          "name" : "sortOrder",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "asc"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProductResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Search products by keyword",
+        "tags" : [ "Product" ]
+      }
+    },
+    "/public/products/{productId}" : {
+      "get" : {
+        "operationId" : "getProductById",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "productId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProductDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get product by ID",
+        "tags" : [ "Product" ]
+      }
+    },
+    "/public/products/{productId}/images" : {
+      "get" : {
+        "description" : "Get all images for a product (public)",
+        "operationId" : "getProductImages",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "productId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ProductImageDTO"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get product images",
+        "tags" : [ "Product Image" ]
+      }
+    },
+    "/public/products/{productId}/reviews" : {
+      "get" : {
+        "description" : "Get all reviews for a product (public)",
+        "operationId" : "getReviewsByProduct",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "productId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ReviewDTO"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get reviews by product",
+        "tags" : [ "Review" ]
+      }
+    },
+    "/public/products/{productId}/reviews/average" : {
+      "get" : {
+        "description" : "Get average rating for a product (public)",
+        "operationId" : "getAverageRating",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "productId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "object",
+                  "additionalProperties" : {
+                    "type" : "number",
+                    "format" : "double"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get average rating",
+        "tags" : [ "Review" ]
+      }
+    },
+    "/users/addresses" : {
+      "get" : {
+        "description" : "Get addresses for the authenticated user",
+        "operationId" : "getUserAddresses",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 50
+          }
+        }, {
+          "in" : "query",
+          "name" : "sortBy",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "addressId"
+          }
+        }, {
+          "in" : "query",
+          "name" : "sortOrder",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "asc"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PagedResponseAddressDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get user addresses",
+        "tags" : [ "Address" ]
+      }
+    },
+    "/users/badges/request" : {
+      "post" : {
+        "operationId" : "requestBadge",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "type" : "string"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UserProfileDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Register as DOB (seller) — request badge",
+        "tags" : [ "Admin Badge" ]
+      }
+    },
+    "/users/cart" : {
+      "get" : {
+        "description" : "Get the authenticated user's cart",
+        "operationId" : "getCartById",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CartDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get user cart",
+        "tags" : [ "Cart" ]
+      }
+    },
+    "/users/coupons/apply" : {
+      "post" : {
+        "description" : "Apply a coupon code to get discount on cart total",
+        "operationId" : "applyCoupon",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ApplyCouponDTO"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "object",
+                  "additionalProperties" : { }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Apply coupon",
+        "tags" : [ "Dashboard" ]
+      }
+    },
+    "/users/donation-wishlists" : {
+      "get" : {
+        "description" : "Get the authenticated user's wishlists",
+        "operationId" : "getMyWishlists",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/DonationWishlistDTO"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get my donation wishlists",
+        "tags" : [ "Donation Wishlist" ]
+      },
+      "post" : {
+        "description" : "Create a public wishlist for fundraising (beneficiary)",
+        "operationId" : "createWishlist",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateDonationWishlistRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DonationWishlistDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Create donation wishlist",
+        "tags" : [ "Donation Wishlist" ]
+      }
+    },
+    "/users/donation-wishlists/{wishlistId}" : {
+      "delete" : {
+        "operationId" : "deleteWishlist",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "wishlistId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "object",
+                  "additionalProperties" : {
+                    "type" : "string"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Delete donation wishlist",
+        "tags" : [ "Donation Wishlist" ]
+      },
+      "put" : {
+        "operationId" : "updateWishlist",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "wishlistId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateDonationWishlistRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DonationWishlistDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Update donation wishlist",
+        "tags" : [ "Donation Wishlist" ]
+      }
+    },
+    "/users/donation-wishlists/{wishlistId}/close" : {
+      "put" : {
+        "description" : "Mark wishlist as closed (owner only)",
+        "operationId" : "closeWishlist",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "wishlistId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "object",
+                  "additionalProperties" : {
+                    "type" : "string"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Close wishlist",
+        "tags" : [ "Donation Wishlist" ]
+      }
+    },
+    "/users/donation-wishlists/{wishlistId}/donate" : {
+      "post" : {
+        "description" : "Donate money to a fundraising campaign",
+        "operationId" : "donate",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "wishlistId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DonateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DonationDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Donate to a wishlist",
+        "tags" : [ "Donation Wishlist" ]
+      }
+    },
+    "/users/donations" : {
+      "get" : {
+        "description" : "Get all donations made by the authenticated user",
+        "operationId" : "getMyDonations",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/DonationDTO"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get my donations",
+        "tags" : [ "Donation Wishlist" ]
+      }
+    },
+    "/users/messages" : {
+      "get" : {
+        "description" : "Get paginated list of conversations for the authenticated user",
+        "operationId" : "getConversations",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 50
+          }
+        }, {
+          "in" : "query",
+          "name" : "sortBy",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "sentAt"
+          }
+        }, {
+          "in" : "query",
+          "name" : "sortOrder",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "desc"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PagedResponseConversationDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get all conversations",
+        "tags" : [ "Message" ]
+      },
+      "post" : {
+        "description" : "Send a message to another user, optionally related to a product",
+        "operationId" : "sendMessage",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "receiverId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "query",
+          "name" : "productId",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "type" : "object",
+                "additionalProperties" : {
+                  "type" : "string"
+                }
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MessageDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Send message",
+        "tags" : [ "Message" ]
+      }
+    },
+    "/users/messages/conversation" : {
+      "get" : {
+        "description" : "Get messages between authenticated user and another user",
+        "operationId" : "getConversation",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "otherUserId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "query",
+          "name" : "productId",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/MessageDTO"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get conversation",
+        "tags" : [ "Message" ]
+      }
+    },
+    "/users/messages/unread-count" : {
+      "get" : {
+        "operationId" : "getUnreadCount_1",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "object",
+                  "additionalProperties" : {
+                    "type" : "integer",
+                    "format" : "int64"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get unread message count",
+        "tags" : [ "Message" ]
+      }
+    },
+    "/users/messages/{messageId}/read" : {
+      "put" : {
+        "operationId" : "markAsRead_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "messageId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "object",
+                  "additionalProperties" : {
+                    "type" : "string"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Mark message as read",
+        "tags" : [ "Message" ]
+      }
+    },
+    "/users/notifications" : {
+      "get" : {
+        "description" : "Get paginated notifications for the authenticated user",
+        "operationId" : "getNotifications",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 50
+          }
+        }, {
+          "in" : "query",
+          "name" : "sortBy",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "createdAt"
+          }
+        }, {
+          "in" : "query",
+          "name" : "sortOrder",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "asc"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PagedResponseNotificationDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get notifications",
+        "tags" : [ "Notification" ]
+      }
+    },
+    "/users/notifications/read-all" : {
+      "put" : {
+        "operationId" : "markAllAsRead",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "object",
+                  "additionalProperties" : {
+                    "type" : "string"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Mark all notifications as read",
+        "tags" : [ "Notification" ]
+      }
+    },
+    "/users/notifications/unread-count" : {
+      "get" : {
+        "operationId" : "getUnreadCount",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "object",
+                  "additionalProperties" : {
+                    "type" : "integer",
+                    "format" : "int64"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get unread notification count",
+        "tags" : [ "Notification" ]
+      }
+    },
+    "/users/notifications/{notificationId}" : {
+      "delete" : {
+        "operationId" : "deleteNotification",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "notificationId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "object",
+                  "additionalProperties" : {
+                    "type" : "string"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Delete notification",
+        "tags" : [ "Notification" ]
+      }
+    },
+    "/users/notifications/{notificationId}/read" : {
+      "put" : {
+        "operationId" : "markAsRead",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "notificationId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "object",
+                  "additionalProperties" : {
+                    "type" : "string"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Mark notification as read",
+        "tags" : [ "Notification" ]
+      }
+    },
+    "/users/orders" : {
+      "get" : {
+        "description" : "Get paginated orders for the authenticated user",
+        "operationId" : "getMyOrders",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 50
+          }
+        }, {
+          "in" : "query",
+          "name" : "sortBy",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "orderId"
+          }
+        }, {
+          "in" : "query",
+          "name" : "sortOrder",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "asc"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PagedResponseOrderDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get my orders",
+        "tags" : [ "Order" ]
+      }
+    },
+    "/users/orders/payments/{paymentMethod}" : {
+      "post" : {
+        "description" : "Create a new order with the specified payment method",
+        "operationId" : "orderProducts",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "paymentMethod",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OrderRequestDTO"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrderDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Place an order",
+        "tags" : [ "Order" ]
+      }
+    },
+    "/users/orders/{orderId}/status" : {
+      "get" : {
+        "description" : "Get status change history for an order",
+        "operationId" : "getOrderStatusHistory",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "orderId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/OrderStatusDTO"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get order status history",
+        "tags" : [ "Order Status" ]
+      }
+    },
+    "/users/products/{productId}/reviews" : {
+      "post" : {
+        "description" : "Add a review for a product (authenticated user)",
+        "operationId" : "createReview",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "productId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReviewDTO"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReviewDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Create review",
+        "tags" : [ "Review" ]
+      }
+    },
+    "/users/products/{productId}/reviews/{reviewId}" : {
+      "delete" : {
+        "description" : "Delete own review",
+        "operationId" : "deleteReview",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "productId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "path",
+          "name" : "reviewId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "object",
+                  "additionalProperties" : {
+                    "type" : "string"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Delete review",
+        "tags" : [ "Review" ]
+      },
+      "put" : {
+        "description" : "Update own review",
+        "operationId" : "updateReview",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "productId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "path",
+          "name" : "reviewId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReviewDTO"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReviewDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Update review",
+        "tags" : [ "Review" ]
+      }
+    },
+    "/users/profile" : {
+      "get" : {
+        "description" : "Get the authenticated user's profile",
+        "operationId" : "getProfile",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UserProfileDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get user profile",
+        "tags" : [ "User Profile" ]
+      },
+      "put" : {
+        "operationId" : "updateProfile",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateProfileDTO"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UserProfileDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Update user profile",
+        "tags" : [ "User Profile" ]
+      }
+    },
+    "/users/wishlist" : {
+      "get" : {
+        "description" : "Get product IDs in the authenticated user's wishlist",
+        "operationId" : "getMyWishlist",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "type" : "integer",
+                    "format" : "int64"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get my wishlist",
+        "tags" : [ "Wishlist" ]
+      }
+    },
+    "/users/wishlist/check/{productId}" : {
+      "get" : {
+        "operationId" : "checkWishlist",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "productId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "object",
+                  "additionalProperties" : {
+                    "type" : "boolean"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Check if product is in wishlist",
+        "tags" : [ "Wishlist" ]
+      }
+    },
+    "/users/wishlist/products/{productId}" : {
+      "delete" : {
+        "operationId" : "removeFromWishlist",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "productId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "object",
+                  "additionalProperties" : {
+                    "type" : "string"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Remove from wishlist",
+        "tags" : [ "Wishlist" ]
+      },
+      "post" : {
+        "operationId" : "addToWishlist",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "productId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "object",
+                  "additionalProperties" : {
+                    "type" : "string"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Add to wishlist",
+        "tags" : [ "Wishlist" ]
+      }
+    }
+  },
+  "components" : {
+    "schemas" : {
+      "AccessibilityAttributeDTO" : {
+        "type" : "object",
+        "description" : "Accessibility attribute for products",
+        "properties" : {
+          "attributeId" : {
+            "type" : [ "integer" ],
+            "format" : "int64",
+            "description" : "Attribute ID",
+            "example" : 1
+          },
+          "description" : {
+            "type" : [ "string" ],
+            "description" : "Attribute description",
+            "example" : "Product packaging and design accessible for wheelchair users"
+          },
+          "icon" : {
+            "type" : [ "string" ],
+            "description" : "Unicode icon for the attribute",
+            "example" : "♿"
+          },
+          "name" : {
+            "type" : [ "string" ],
+            "description" : "Attribute name",
+            "example" : "Wheelchair Accessible"
+          }
+        }
+      },
+      "AddressDTO" : {
+        "type" : "object",
+        "description" : "Address payload for create/update",
+        "properties" : {
+          "addressId" : {
+            "type" : [ "integer" ],
+            "format" : "int64",
+            "description" : "Address ID (null for create)",
+            "example" : 1
+          },
+          "buildingName" : {
+            "type" : [ "string" ],
+            "description" : "Building/Complex name",
+            "example" : "Gedung Difabel",
+            "maxLength" : 2147483647,
+            "minLength" : 5
+          },
+          "city" : {
+            "type" : [ "string" ],
+            "description" : "City",
+            "example" : "Bandung",
+            "maxLength" : 2147483647,
+            "minLength" : 4
+          },
+          "pincode" : {
+            "type" : [ "string" ],
+            "description" : "Postal code",
+            "example" : 40123,
+            "maxLength" : 2147483647,
+            "minLength" : 5
+          },
+          "province" : {
+            "type" : [ "string" ],
+            "description" : "Province",
+            "example" : "Jawa Barat",
+            "maxLength" : 2147483647,
+            "minLength" : 4
+          },
+          "street" : {
+            "type" : [ "string" ],
+            "description" : "Street name",
+            "example" : "Jl. Merdeka No. 10",
+            "maxLength" : 2147483647,
+            "minLength" : 5
+          },
+          "subdistrict" : {
+            "type" : [ "string" ],
+            "description" : "Sub-district",
+            "example" : "Kecamatan Sukamaju",
+            "maxLength" : 2147483647,
+            "minLength" : 4
+          },
+          "village" : {
+            "type" : [ "string" ],
+            "description" : "Village/Urban village",
+            "example" : "Kelurahan Sukamaju",
+            "maxLength" : 2147483647,
+            "minLength" : 3
+          }
+        },
+        "required" : [ "buildingName", "city", "pincode", "province", "street", "subdistrict", "village" ]
+      },
+      "ApplyCouponDTO" : {
+        "type" : "object",
+        "description" : "Apply coupon request payload",
+        "properties" : {
+          "cartTotal" : {
+            "type" : [ "number" ],
+            "format" : "double",
+            "description" : "Current cart total for validation",
+            "example" : 250000
+          },
+          "code" : {
+            "type" : [ "string" ],
+            "description" : "Coupon code",
+            "example" : "DISABEL10"
+          }
+        }
+      },
+      "CartDTO" : {
+        "type" : "object",
+        "description" : "Shopping cart contents",
+        "properties" : {
+          "cartId" : {
+            "type" : [ "integer" ],
+            "format" : "int64",
+            "description" : "Cart ID",
+            "example" : 1
+          },
+          "products" : {
+            "type" : [ "array" ],
+            "description" : "List of products in cart",
+            "example" : null,
+            "items" : {
+              "$ref" : "#/components/schemas/ProductDTO",
+              "example" : null
+            }
+          },
+          "totalPrice" : {
+            "type" : [ "number" ],
+            "description" : "Total cart price",
+            "example" : 250000
+          }
+        }
+      },
+      "CategoryDTO" : {
+        "type" : "object",
+        "description" : "Product category",
+        "properties" : {
+          "categoryId" : {
+            "type" : [ "integer" ],
+            "format" : "int64",
+            "description" : "Category ID",
+            "example" : 1
+          },
+          "categoryName" : {
+            "type" : [ "string" ],
+            "description" : "Category name",
+            "example" : "Electronics"
+          }
+        }
+      },
+      "CategoryResponse" : {
+        "type" : "object",
+        "description" : "Paginated category list response",
+        "properties" : {
+          "content" : {
+            "type" : [ "array" ],
+            "description" : "List of categories in current page",
+            "example" : null,
+            "items" : {
+              "$ref" : "#/components/schemas/CategoryDTO",
+              "example" : null
+            }
+          },
+          "lastPage" : {
+            "type" : [ "boolean" ],
+            "description" : "Whether this is the last page",
+            "example" : true
+          },
+          "pageNumber" : {
+            "type" : [ "integer" ],
+            "format" : "int32",
+            "description" : "Current page number",
+            "example" : 0
+          },
+          "pageSize" : {
+            "type" : [ "integer" ],
+            "format" : "int32",
+            "description" : "Page size",
+            "example" : 10
+          },
+          "totalElements" : {
+            "type" : [ "integer" ],
+            "format" : "int64",
+            "description" : "Total categories across all pages",
+            "example" : 5
+          },
+          "totalPages" : {
+            "type" : [ "integer" ],
+            "format" : "int32",
+            "description" : "Total number of pages",
+            "example" : 1
+          }
+        }
+      },
+      "ConversationDTO" : {
+        "type" : "object",
+        "description" : "Conversation summary for chat list",
+        "properties" : {
+          "lastMessage" : {
+            "type" : [ "string" ],
+            "description" : "Last message preview",
+            "example" : "Apakah masih tersedia?"
+          },
+          "lastMessageTime" : {
+            "type" : [ "string" ],
+            "description" : "Last message timestamp",
+            "example" : 2
+          },
+          "productId" : {
+            "type" : [ "integer" ],
+            "format" : "int64",
+            "description" : "Related product ID",
+            "example" : 1
+          },
+          "productName" : {
+            "type" : [ "string" ],
+            "description" : "Product name",
+            "example" : "Adaptive Keyboard"
+          },
+          "unreadCount" : {
+            "type" : [ "integer" ],
+            "format" : "int64",
+            "description" : "Unread message count",
+            "example" : 3
+          },
+          "userId" : {
+            "type" : [ "integer" ],
+            "format" : "int64",
+            "description" : "Other participant's user ID",
+            "example" : 2
+          },
+          "userName" : {
+            "type" : [ "string" ],
+            "description" : "Other participant's username",
+            "example" : "seller1"
+          }
+        }
+      },
+      "CouponDTO" : {
+        "type" : "object",
+        "description" : "Discount coupon",
+        "properties" : {
+          "code" : {
+            "type" : [ "string" ],
+            "description" : "Coupon code",
+            "example" : "DISABEL10"
+          },
+          "couponId" : {
+            "type" : [ "integer" ],
+            "format" : "int64",
+            "description" : "Coupon ID",
+            "example" : 1
+          },
+          "discountPercent" : {
+            "type" : [ "number" ],
+            "format" : "double",
+            "description" : "Discount percentage",
+            "example" : 10.0
+          },
+          "expiresAt" : {
+            "type" : [ "string" ],
+            "description" : "Coupon expiry date",
+            "example" : "2026-12-31"
+          },
+          "isActive" : {
+            "type" : [ "boolean" ],
+            "description" : "Whether the coupon is active",
+            "example" : true
+          },
+          "maxDiscount" : {
+            "type" : [ "number" ],
+            "format" : "double",
+            "description" : "Maximum discount amount in IDR",
+            "example" : 50000
+          },
+          "minPurchase" : {
+            "type" : [ "number" ],
+            "format" : "double",
+            "description" : "Minimum purchase amount in IDR",
+            "example" : 100000
+          }
+        }
+      },
+      "CreateDonationWishlistRequest" : {
+        "type" : "object",
+        "description" : "Create donation wishlist request payload",
+        "properties" : {
+          "story" : {
+            "type" : [ "string" ],
+            "description" : "Story explaining why donations are needed",
+            "example" : "I am a polio survivor and my current wheelchair is broken...",
+            "maxLength" : 2000,
+            "minLength" : 20
+          },
+          "targetAmount" : {
+            "type" : [ "number" ],
+            "description" : "Target amount to raise in IDR",
+            "example" : 3500000
+          },
+          "title" : {
+            "type" : [ "string" ],
+            "description" : "Title of the donation campaign",
+            "example" : "Need a Wheelchair for Daily Mobility",
+            "maxLength" : 200,
+            "minLength" : 5
+          }
+        },
+        "required" : [ "story", "targetAmount", "title" ]
+      },
+      "DashboardStatsDTO" : {
+        "type" : "object",
+        "description" : "Admin dashboard aggregated statistics",
+        "properties" : {
+          "recentOrders" : {
+            "type" : [ "array" ],
+            "description" : "Latest 5 orders",
+            "example" : null,
+            "items" : {
+              "$ref" : "#/components/schemas/OrderDTO",
+              "example" : null
+            }
+          },
+          "topProducts" : {
+            "type" : [ "array" ],
+            "description" : "Top 5 best-selling products",
+            "example" : null,
+            "items" : {
+              "$ref" : "#/components/schemas/TopProductDTO",
+              "example" : null
+            }
+          },
+          "totalCategories" : {
+            "type" : [ "integer" ],
+            "format" : "int64",
+            "description" : "Total product categories",
+            "example" : 5
+          },
+          "totalOrders" : {
+            "type" : [ "integer" ],
+            "format" : "int64",
+            "description" : "Total orders placed",
+            "example" : 45
+          },
+          "totalProducts" : {
+            "type" : [ "integer" ],
+            "format" : "int64",
+            "description" : "Total products in catalog",
+            "example" : 12
+          },
+          "totalRevenue" : {
+            "type" : [ "number" ],
+            "description" : "Total revenue across all orders in IDR",
+            "example" : 50000000
+          },
+          "totalUsers" : {
+            "type" : [ "integer" ],
+            "format" : "int64",
+            "description" : "Total registered users",
+            "example" : 3
+          },
+          "unreadNotifications" : {
+            "type" : [ "integer" ],
+            "format" : "int64",
+            "description" : "Unread notifications count",
+            "example" : 3
+          }
+        }
+      },
+      "DonateRequest" : {
+        "type" : "object",
+        "description" : "Donation request payload",
+        "properties" : {
+          "amount" : {
+            "type" : [ "number" ],
+            "description" : "Donation amount in IDR",
+            "example" : 50000
+          },
+          "message" : {
+            "type" : [ "string" ],
+            "description" : "Optional message from donor",
+            "example" : "Semangat terus!",
+            "maxLength" : 500,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "amount" ]
+      },
+      "DonationDTO" : {
+        "type" : "object",
+        "description" : "Donation transaction response",
+        "properties" : {
+          "amount" : {
+            "type" : [ "number" ],
+            "description" : "Donation amount in IDR",
+            "example" : 50000
+          },
+          "donatedAt" : {
+            "type" : [ "string" ],
+            "format" : "date-time",
+            "description" : "Donation timestamp",
+            "example" : null
+          },
+          "donationId" : {
+            "type" : [ "integer" ],
+            "format" : "int64",
+            "description" : "Donation ID",
+            "example" : 1
+          },
+          "donorId" : {
+            "type" : [ "integer" ],
+            "format" : "int64",
+            "description" : "Donor user ID",
+            "example" : 2
+          },
+          "donorName" : {
+            "type" : [ "string" ],
+            "description" : "Donor username",
+            "example" : "donor1"
+          },
+          "message" : {
+            "type" : [ "string" ],
+            "description" : "Optional donor message",
+            "example" : "Semangat terus!"
+          },
+          "wishlistId" : {
+            "type" : [ "integer" ],
+            "format" : "int64",
+            "description" : "Target wishlist ID",
+            "example" : 1
+          }
+        }
+      },
+      "DonationWishlistDTO" : {
+        "type" : "object",
+        "description" : "Donation wishlist/campaign response",
+        "properties" : {
+          "collectedAmount" : {
+            "type" : [ "number" ],
+            "description" : "Amount collected so far in IDR",
+            "example" : 1200000
+          },
+          "createdAt" : {
+            "type" : [ "string" ],
+            "format" : "date-time",
+            "description" : "Campaign creation timestamp",
+            "example" : null
+          },
+          "image" : {
+            "type" : [ "string" ],
+            "description" : "Campaign image URL",
+            "example" : null
+          },
+          "progressPercent" : {
+            "type" : [ "number" ],
+            "format" : "double",
+            "description" : "Progress percentage",
+            "example" : 34.29
+          },
+          "status" : {
+            "type" : [ "string" ],
+            "description" : "Campaign status: ACTIVE, FUNDED, or CLOSED",
+            "example" : "ACTIVE"
+          },
+          "story" : {
+            "type" : [ "string" ],
+            "description" : "Campaign story",
+            "example" : null
+          },
+          "targetAmount" : {
+            "type" : [ "number" ],
+            "description" : "Target amount in IDR",
+            "example" : 3500000
+          },
+          "title" : {
+            "type" : [ "string" ],
+            "description" : "Campaign title",
+            "example" : "Need a Wheelchair for Daily Mobility"
+          },
+          "userId" : {
+            "type" : [ "integer" ],
+            "format" : "int64",
+            "description" : "Beneficiary user ID",
+            "example" : 1
+          },
+          "userName" : {
+            "type" : [ "string" ],
+            "description" : "Beneficiary username",
+            "example" : "user1"
+          },
+          "wishlistId" : {
+            "type" : [ "integer" ],
+            "format" : "int64",
+            "description" : "Wishlist ID",
+            "example" : 1
+          }
+        }
+      },
+      "FlashSaleDTO" : {
+        "type" : "object",
+        "description" : "Flash sale response",
+        "properties" : {
+          "discountPercent" : {
+            "type" : [ "number" ],
+            "format" : "double",
+            "description" : "Discount percentage",
+            "example" : 50.0
+          },
+          "endsAt" : {
+            "type" : [ "string" ],
+            "format" : "date-time",
+            "description" : "Sale end time",
+            "example" : null
+          },
+          "flashSaleId" : {
+            "type" : [ "integer" ],
+            "format" : "int64",
+            "description" : "Flash sale ID",
+            "example" : 1
+          },
+          "isActive" : {
+            "type" : [ "boolean" ],
+            "description" : "Whether the flash sale is currently active",
+            "example" : true
+          },
+          "productId" : {
+            "type" : [ "integer" ],
+            "format" : "int64",
+            "description" : "Discounted product ID",
+            "example" : 1
+          },
+          "productName" : {
+            "type" : [ "string" ],
+            "description" : "Discounted product name",
+            "example" : "Adaptive Keyboard"
+          },
+          "startsAt" : {
+            "type" : [ "string" ],
+            "format" : "date-time",
+            "description" : "Sale start time",
+            "example" : null
+          },
+          "title" : {
+            "type" : [ "string" ],
+            "description" : "Flash sale title",
+            "example" : "Hari Belanja Disabilitas"
+          }
+        }
+      },
+      "LoginRequest" : {
+        "type" : "object",
+        "description" : "Login request payload",
+        "properties" : {
+          "captchaToken" : {
+            "type" : [ "string" ],
+            "description" : "CAPTCHA token (disabled in dev, required in production)",
+            "example" : null
+          },
+          "password" : {
+            "type" : [ "string" ],
+            "description" : "User password",
+            "example" : "password123"
+          },
+          "username" : {
+            "type" : [ "string" ],
+            "description" : "Username or email for authentication",
+            "example" : "user1"
+          }
+        },
+        "required" : [ "password", "username" ]
+      },
+      "MessageDTO" : {
+        "type" : "object",
+        "description" : "Chat/Message between users",
+        "properties" : {
+          "content" : {
+            "type" : [ "string" ],
+            "description" : "Message content",
+            "example" : "Apakah produk ini tersedia dalam ukuran besar?"
+          },
+          "isRead" : {
+            "type" : [ "boolean" ],
+            "description" : "Whether the message has been read",
+            "example" : false
+          },
+          "messageId" : {
+            "type" : [ "integer" ],
+            "format" : "int64",
+            "description" : "Message ID",
+            "example" : 1
+          },
+          "productId" : {
+            "type" : [ "integer" ],
+            "format" : "int64",
+            "description" : "Related product ID",
+            "example" : 1
+          },
+          "receiverId" : {
+            "type" : [ "integer" ],
+            "format" : "int64",
+            "description" : "Receiver user ID",
+            "example" : 2
+          },
+          "receiverName" : {
+            "type" : [ "string" ],
+            "description" : "Receiver username",
+            "example" : "seller1"
+          },
+          "senderId" : {
+            "type" : [ "integer" ],
+            "format" : "int64",
+            "description" : "Sender user ID",
+            "example" : 1
+          },
+          "senderName" : {
+            "type" : [ "string" ],
+            "description" : "Sender username",
+            "example" : "user1"
+          },
+          "sentAt" : {
+            "type" : [ "string" ],
+            "format" : "date-time",
+            "description" : "Message timestamp",
+            "example" : null
+          }
+        }
+      },
+      "NotificationDTO" : {
+        "type" : "object",
+        "description" : "Notification response",
+        "properties" : {
+          "createdAt" : {
+            "type" : [ "string" ],
+            "format" : "date-time",
+            "description" : "Notification creation timestamp",
+            "example" : null
+          },
+          "isRead" : {
+            "type" : [ "boolean" ],
+            "description" : "Whether the notification has been read",
+            "example" : false
+          },
+          "message" : {
+            "type" : [ "string" ],
+            "description" : "Notification message",
+            "example" : "Order #1 has been placed successfully!"
+          },
+          "notificationId" : {
+            "type" : [ "integer" ],
+            "format" : "int64",
+            "description" : "Notification ID",
+            "example" : 1
+          },
+          "type" : {
+            "type" : [ "string" ],
+            "description" : "Notification type: ORDER, SYSTEM",
+            "example" : "ORDER"
+          }
+        }
+      },
+      "OrderDTO" : {
+        "type" : "object",
+        "description" : "Order response",
+        "properties" : {
+          "addressId" : {
+            "type" : [ "integer" ],
+            "format" : "int64",
+            "description" : "Shipping address ID",
+            "example" : 1
+          },
+          "email" : {
+            "type" : [ "string" ],
+            "description" : "Customer email",
+            "example" : "user1@example.com"
+          },
+          "orderDate" : {
+            "type" : [ "string" ],
+            "format" : "date",
+            "description" : "Order placement date",
+            "example" : null
+          },
+          "orderId" : {
+            "type" : [ "integer" ],
+            "format" : "int64",
+            "description" : "Order ID",
+            "example" : 1
+          },
+          "orderItems" : {
+            "type" : [ "array" ],
+            "description" : "List of ordered items",
+            "example" : null,
+            "items" : {
+              "$ref" : "#/components/schemas/OrderItemDTO",
+              "example" : null
+            }
+          },
+          "orderStatus" : {
+            "type" : [ "string" ],
+            "description" : "Order status",
+            "enum" : [ "ORDER_ACCEPTED", "PROCESSING", "SHIPPED", "OUT_FOR_DELIVERY", "DELIVERED", "CANCELLED" ],
+            "example" : "ORDER_ACCEPTED"
+          },
+          "payment" : {
+            "$ref" : "#/components/schemas/PaymentDTO",
+            "description" : "Payment details",
+            "example" : null
+          },
+          "totalAmount" : {
+            "type" : [ "number" ],
+            "description" : "Total order amount in IDR",
+            "example" : 180000
+          }
+        }
+      },
+      "OrderItemDTO" : {
+        "type" : "object",
+        "description" : "Order item details",
+        "properties" : {
+          "discount" : {
+            "type" : [ "number" ],
+            "description" : "Discount applied per item",
+            "example" : 10000
+          },
+          "orderItemId" : {
+            "type" : [ "integer" ],
+            "format" : "int64",
+            "description" : "Order item ID",
+            "example" : 1
+          },
+          "orderedProductPrice" : {
+            "type" : [ "number" ],
+            "description" : "Price paid per item after discount",
+            "example" : 90000
+          },
+          "product" : {
+            "$ref" : "#/components/schemas/ProductDTO",
+            "description" : "Product details at time of order",
+            "example" : null
+          },
+          "quantity" : {
+            "type" : [ "integer" ],
+            "format" : "int32",
+            "description" : "Quantity purchased",
+            "example" : 2
+          }
+        }
+      },
+      "OrderRequestDTO" : {
+        "type" : "object",
+        "description" : "Place order request payload",
+        "properties" : {
+          "addressId" : {
+            "type" : [ "integer" ],
+            "format" : "int64",
+            "description" : "Saved address ID for shipping",
+            "example" : 1
+          },
+          "paymentMethod" : {
+            "type" : [ "string" ],
+            "description" : "Payment method",
+            "example" : "BANK_TRANSFER"
+          },
+          "pgName" : {
+            "type" : [ "string" ],
+            "description" : "Payment gateway name",
+            "example" : "Stripe"
+          },
+          "pgPaymentId" : {
+            "type" : [ "string" ],
+            "description" : "Payment gateway transaction ID",
+            "example" : "pi_3Qr5Zx2eZvKYlo2C1xUeD9zN"
+          },
+          "pgResponseMessage" : {
+            "type" : [ "string" ],
+            "description" : "Payment gateway response message",
+            "example" : "Payment successful"
+          },
+          "pgStatus" : {
+            "type" : [ "string" ],
+            "description" : "Payment gateway status",
+            "example" : "succeeded"
+          }
+        }
+      },
+      "OrderStatusDTO" : {
+        "type" : "object",
+        "description" : "Order status tracking entry",
+        "properties" : {
+          "createdAt" : {
+            "type" : [ "string" ],
+            "format" : "date-time",
+            "description" : "When this status was recorded",
+            "example" : null
+          },
+          "id" : {
+            "type" : [ "integer" ],
+            "format" : "int64",
+            "description" : "Status entry ID",
+            "example" : 1
+          },
+          "note" : {
+            "type" : [ "string" ],
+            "description" : "Status note",
+            "example" : "Pesanan telah diterima"
+          },
+          "status" : {
+            "type" : [ "string" ],
+            "description" : "Order status",
+            "enum" : [ "ORDER_ACCEPTED", "PROCESSING", "SHIPPED", "OUT_FOR_DELIVERY", "DELIVERED", "CANCELLED" ],
+            "example" : "ORDER_ACCEPTED"
+          }
+        }
+      },
+      "PagedResponseAddressDTO" : {
+        "type" : "object",
+        "description" : "Generic paginated response wrapper",
+        "properties" : {
+          "content" : {
+            "type" : [ "array" ],
+            "description" : "List of items in current page",
+            "example" : null,
+            "items" : {
+              "$ref" : "#/components/schemas/AddressDTO",
+              "example" : null
+            }
+          },
+          "last" : {
+            "type" : [ "boolean" ],
+            "description" : "Whether this is the last page",
+            "example" : false
+          },
+          "page" : {
+            "type" : [ "integer" ],
+            "format" : "int32",
+            "description" : "Current page number (0-indexed)",
+            "example" : 0
+          },
+          "size" : {
+            "type" : [ "integer" ],
+            "format" : "int32",
+            "description" : "Page size",
+            "example" : 10
+          },
+          "totalElements" : {
+            "type" : [ "integer" ],
+            "format" : "int64",
+            "description" : "Total items across all pages",
+            "example" : 100
+          },
+          "totalPages" : {
+            "type" : [ "integer" ],
+            "format" : "int32",
+            "description" : "Total number of pages",
+            "example" : 10
+          }
+        }
+      },
+      "PagedResponseConversationDTO" : {
+        "type" : "object",
+        "description" : "Generic paginated response wrapper",
+        "properties" : {
+          "content" : {
+            "type" : [ "array" ],
+            "description" : "List of items in current page",
+            "example" : null,
+            "items" : {
+              "$ref" : "#/components/schemas/ConversationDTO",
+              "example" : null
+            }
+          },
+          "last" : {
+            "type" : [ "boolean" ],
+            "description" : "Whether this is the last page",
+            "example" : false
+          },
+          "page" : {
+            "type" : [ "integer" ],
+            "format" : "int32",
+            "description" : "Current page number (0-indexed)",
+            "example" : 0
+          },
+          "size" : {
+            "type" : [ "integer" ],
+            "format" : "int32",
+            "description" : "Page size",
+            "example" : 10
+          },
+          "totalElements" : {
+            "type" : [ "integer" ],
+            "format" : "int64",
+            "description" : "Total items across all pages",
+            "example" : 100
+          },
+          "totalPages" : {
+            "type" : [ "integer" ],
+            "format" : "int32",
+            "description" : "Total number of pages",
+            "example" : 10
+          }
+        }
+      },
+      "PagedResponseDonationDTO" : {
+        "type" : "object",
+        "description" : "Generic paginated response wrapper",
+        "properties" : {
+          "content" : {
+            "type" : [ "array" ],
+            "description" : "List of items in current page",
+            "example" : null,
+            "items" : {
+              "$ref" : "#/components/schemas/DonationDTO",
+              "example" : null
+            }
+          },
+          "last" : {
+            "type" : [ "boolean" ],
+            "description" : "Whether this is the last page",
+            "example" : false
+          },
+          "page" : {
+            "type" : [ "integer" ],
+            "format" : "int32",
+            "description" : "Current page number (0-indexed)",
+            "example" : 0
+          },
+          "size" : {
+            "type" : [ "integer" ],
+            "format" : "int32",
+            "description" : "Page size",
+            "example" : 10
+          },
+          "totalElements" : {
+            "type" : [ "integer" ],
+            "format" : "int64",
+            "description" : "Total items across all pages",
+            "example" : 100
+          },
+          "totalPages" : {
+            "type" : [ "integer" ],
+            "format" : "int32",
+            "description" : "Total number of pages",
+            "example" : 10
+          }
+        }
+      },
+      "PagedResponseDonationWishlistDTO" : {
+        "type" : "object",
+        "description" : "Generic paginated response wrapper",
+        "properties" : {
+          "content" : {
+            "type" : [ "array" ],
+            "description" : "List of items in current page",
+            "example" : null,
+            "items" : {
+              "$ref" : "#/components/schemas/DonationWishlistDTO",
+              "example" : null
+            }
+          },
+          "last" : {
+            "type" : [ "boolean" ],
+            "description" : "Whether this is the last page",
+            "example" : false
+          },
+          "page" : {
+            "type" : [ "integer" ],
+            "format" : "int32",
+            "description" : "Current page number (0-indexed)",
+            "example" : 0
+          },
+          "size" : {
+            "type" : [ "integer" ],
+            "format" : "int32",
+            "description" : "Page size",
+            "example" : 10
+          },
+          "totalElements" : {
+            "type" : [ "integer" ],
+            "format" : "int64",
+            "description" : "Total items across all pages",
+            "example" : 100
+          },
+          "totalPages" : {
+            "type" : [ "integer" ],
+            "format" : "int32",
+            "description" : "Total number of pages",
+            "example" : 10
+          }
+        }
+      },
+      "PagedResponseNotificationDTO" : {
+        "type" : "object",
+        "description" : "Generic paginated response wrapper",
+        "properties" : {
+          "content" : {
+            "type" : [ "array" ],
+            "description" : "List of items in current page",
+            "example" : null,
+            "items" : {
+              "$ref" : "#/components/schemas/NotificationDTO",
+              "example" : null
+            }
+          },
+          "last" : {
+            "type" : [ "boolean" ],
+            "description" : "Whether this is the last page",
+            "example" : false
+          },
+          "page" : {
+            "type" : [ "integer" ],
+            "format" : "int32",
+            "description" : "Current page number (0-indexed)",
+            "example" : 0
+          },
+          "size" : {
+            "type" : [ "integer" ],
+            "format" : "int32",
+            "description" : "Page size",
+            "example" : 10
+          },
+          "totalElements" : {
+            "type" : [ "integer" ],
+            "format" : "int64",
+            "description" : "Total items across all pages",
+            "example" : 100
+          },
+          "totalPages" : {
+            "type" : [ "integer" ],
+            "format" : "int32",
+            "description" : "Total number of pages",
+            "example" : 10
+          }
+        }
+      },
+      "PagedResponseOrderDTO" : {
+        "type" : "object",
+        "description" : "Generic paginated response wrapper",
+        "properties" : {
+          "content" : {
+            "type" : [ "array" ],
+            "description" : "List of items in current page",
+            "example" : null,
+            "items" : {
+              "$ref" : "#/components/schemas/OrderDTO",
+              "example" : null
+            }
+          },
+          "last" : {
+            "type" : [ "boolean" ],
+            "description" : "Whether this is the last page",
+            "example" : false
+          },
+          "page" : {
+            "type" : [ "integer" ],
+            "format" : "int32",
+            "description" : "Current page number (0-indexed)",
+            "example" : 0
+          },
+          "size" : {
+            "type" : [ "integer" ],
+            "format" : "int32",
+            "description" : "Page size",
+            "example" : 10
+          },
+          "totalElements" : {
+            "type" : [ "integer" ],
+            "format" : "int64",
+            "description" : "Total items across all pages",
+            "example" : 100
+          },
+          "totalPages" : {
+            "type" : [ "integer" ],
+            "format" : "int32",
+            "description" : "Total number of pages",
+            "example" : 10
+          }
+        }
+      },
+      "PaymentDTO" : {
+        "type" : "object",
+        "description" : "Payment details",
+        "properties" : {
+          "paymentId" : {
+            "type" : [ "integer" ],
+            "format" : "int64",
+            "description" : "Payment ID",
+            "example" : 1
+          },
+          "paymentMethod" : {
+            "type" : [ "string" ],
+            "description" : "Payment method",
+            "example" : "BANK_TRANSFER"
+          },
+          "pgName" : {
+            "type" : [ "string" ],
+            "description" : "Payment gateway name",
+            "example" : "Stripe"
+          },
+          "pgPaymentId" : {
+            "type" : [ "string" ],
+            "description" : "Payment gateway transaction ID",
+            "example" : "pi_3Qr5Zx2eZvKYlo2C1xUeD9zN"
+          },
+          "pgResponseMessage" : {
+            "type" : [ "string" ],
+            "description" : "Payment gateway response message",
+            "example" : "Payment successful"
+          },
+          "pgStatus" : {
+            "type" : [ "string" ],
+            "description" : "Payment gateway status",
+            "example" : "succeeded"
+          }
+        }
+      },
+      "ProductDTO" : {
+        "type" : "object",
+        "description" : "Product response with accessibility attributes and seller DOB badge info",
+        "properties" : {
+          "accessibilityAttributes" : {
+            "type" : [ "array" ],
+            "description" : "List of accessibility attributes",
+            "example" : null,
+            "items" : {
+              "$ref" : "#/components/schemas/AccessibilityAttributeDTO",
+              "example" : null
+            }
+          },
+          "averageAccessibilityScore" : {
+            "type" : [ "number" ],
+            "format" : "double",
+            "description" : "Average accessibility rating (1-5)",
+            "example" : 4.5
+          },
+          "description" : {
+            "type" : [ "string" ],
+            "description" : "Product description",
+            "example" : "Ergonomic keyboard designed for limited hand mobility"
+          },
+          "discount" : {
+            "type" : [ "number" ],
+            "description" : "Discount amount",
+            "example" : 50000
+          },
+          "image" : {
+            "type" : [ "string" ],
+            "description" : "Product image URL",
+            "example" : "/api/v1/images/keyboard.jpg"
+          },
+          "price" : {
+            "type" : [ "number" ],
+            "description" : "Original price",
+            "example" : 250000
+          },
+          "productId" : {
+            "type" : [ "integer" ],
+            "format" : "int64",
+            "description" : "Product ID",
+            "example" : 1
+          },
+          "productName" : {
+            "type" : [ "string" ],
+            "description" : "Product name",
+            "example" : "Adaptive Keyboard"
+          },
+          "quantity" : {
+            "type" : [ "integer" ],
+            "format" : "int32",
+            "description" : "Available stock quantity",
+            "example" : 10
+          },
+          "sellerDisabilityDescription" : {
+            "type" : [ "string" ],
+            "description" : "Seller disability description for DOB badge",
+            "example" : "Wheelchair user since 2019, runs accessible clothing brand"
+          },
+          "sellerId" : {
+            "type" : [ "integer" ],
+            "format" : "int64",
+            "description" : "Seller user ID",
+            "example" : 2
+          },
+          "sellerIsDisabilityOwned" : {
+            "type" : [ "boolean" ],
+            "description" : "Whether seller is Disability-Owned Business verified",
+            "example" : true
+          },
+          "sellerName" : {
+            "type" : [ "string" ],
+            "description" : "Seller display name",
+            "example" : "seller1"
+          },
+          "specialPrice" : {
+            "type" : [ "number" ],
+            "description" : "Price after discount",
+            "example" : 200000
+          }
+        }
+      },
+      "ProductImageDTO" : {
+        "type" : "object",
+        "description" : "Product image reference",
+        "properties" : {
+          "imageId" : {
+            "type" : [ "integer" ],
+            "format" : "int64",
+            "description" : "Image ID",
+            "example" : 1
+          },
+          "imageName" : {
+            "type" : [ "string" ],
+            "description" : "Image filename",
+            "example" : "keyboard.jpg"
+          },
+          "isPrimary" : {
+            "type" : [ "boolean" ],
+            "description" : "Whether this is the primary image",
+            "example" : true
+          }
+        }
+      },
+      "ProductResponse" : {
+        "type" : "object",
+        "description" : "Paginated product list response",
+        "properties" : {
+          "content" : {
+            "type" : [ "array" ],
+            "description" : "List of products in current page",
+            "example" : null,
+            "items" : {
+              "$ref" : "#/components/schemas/ProductDTO",
+              "example" : null
+            }
+          },
+          "lastPage" : {
+            "type" : [ "boolean" ],
+            "description" : "Whether this is the last page",
+            "example" : false
+          },
+          "pageNumber" : {
+            "type" : [ "integer" ],
+            "format" : "int32",
+            "description" : "Current page number",
+            "example" : 0
+          },
+          "pageSize" : {
+            "type" : [ "integer" ],
+            "format" : "int32",
+            "description" : "Page size",
+            "example" : 10
+          },
+          "totalElements" : {
+            "type" : [ "integer" ],
+            "format" : "int64",
+            "description" : "Total products across all pages",
+            "example" : 25
+          },
+          "totalPages" : {
+            "type" : [ "integer" ],
+            "format" : "int32",
+            "description" : "Total number of pages",
+            "example" : 3
+          }
+        }
+      },
+      "ReviewDTO" : {
+        "type" : "object",
+        "description" : "Product review",
+        "properties" : {
+          "accessibilityRating" : {
+            "type" : [ "integer" ],
+            "format" : "int32",
+            "description" : "Accessibility rating (1-5)",
+            "example" : 5,
+            "maximum" : 5,
+            "minimum" : 1
+          },
+          "comment" : {
+            "type" : [ "string" ],
+            "description" : "Review comment",
+            "example" : "Bagus banget, aksesibel untuk kursi roda"
+          },
+          "productId" : {
+            "type" : [ "integer" ],
+            "format" : "int64",
+            "description" : "Reviewed product ID",
+            "example" : 1
+          },
+          "rating" : {
+            "type" : [ "integer" ],
+            "format" : "int32",
+            "description" : "Product rating (1-5)",
+            "example" : 4,
+            "maximum" : 5,
+            "minimum" : 1
+          },
+          "reviewId" : {
+            "type" : [ "integer" ],
+            "format" : "int64",
+            "description" : "Review ID",
+            "example" : 1
+          },
+          "userName" : {
+            "type" : [ "string" ],
+            "description" : "Reviewer name",
+            "example" : "user1"
+          }
+        },
+        "required" : [ "comment", "rating" ]
+      },
+      "SalesReportDTO" : {
+        "type" : "object",
+        "description" : "Sales report data",
+        "properties" : {
+          "dailyBreakdown" : {
+            "type" : [ "array" ],
+            "description" : "Daily breakdown of sales",
+            "example" : null,
+            "items" : {
+              "type" : [ "object" ],
+              "additionalProperties" : {
+                "example" : null
+              },
+              "example" : null
+            }
+          },
+          "period" : {
+            "type" : [ "string" ],
+            "description" : "Report period",
+            "example" : "WEEKLY"
+          },
+          "totalOrders" : {
+            "type" : [ "integer" ],
+            "format" : "int32",
+            "description" : "Total orders in period",
+            "example" : 12
+          },
+          "totalProductsSold" : {
+            "type" : [ "integer" ],
+            "format" : "int32",
+            "description" : "Total products sold",
+            "example" : 25
+          },
+          "totalRevenue" : {
+            "type" : [ "number" ],
+            "description" : "Total revenue in IDR",
+            "example" : 15000000
+          }
+        }
+      },
+      "SignupRequest" : {
+        "type" : "object",
+        "description" : "User registration request payload",
+        "properties" : {
+          "email" : {
+            "type" : [ "string" ],
+            "description" : "Email address",
+            "example" : "user1@example.com",
+            "maxLength" : 50,
+            "minLength" : 0
+          },
+          "password" : {
+            "type" : [ "string" ],
+            "description" : "Password (min 8 chars, must contain upper, lower, number, and special character)",
+            "example" : "Password1!",
+            "maxLength" : 40,
+            "minLength" : 8,
+            "pattern" : "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[@$!%*?&])[A-Za-z\\d@$!%*?&]{8,}$"
+          },
+          "role" : {
+            "type" : [ "array" ],
+            "description" : "User roles",
+            "example" : [ "ROLE_SELLER" ],
+            "items" : {
+              "type" : [ "string" ],
+              "example" : null
+            },
+            "uniqueItems" : true
+          },
+          "username" : {
+            "type" : [ "string" ],
+            "description" : "Unique username",
+            "example" : "user1",
+            "maxLength" : 20,
+            "minLength" : 3
+          }
+        },
+        "required" : [ "email", "password", "username" ]
+      },
+      "TopProductDTO" : {
+        "type" : "object",
+        "description" : "Top-selling product in dashboard stats",
+        "properties" : {
+          "productId" : {
+            "type" : [ "integer" ],
+            "format" : "int64",
+            "description" : "Product ID",
+            "example" : 1
+          },
+          "productName" : {
+            "type" : [ "string" ],
+            "description" : "Product name",
+            "example" : "Adaptive Keyboard"
+          },
+          "revenue" : {
+            "type" : [ "number" ],
+            "description" : "Total revenue from this product in IDR",
+            "example" : 15000000
+          },
+          "totalSold" : {
+            "type" : [ "integer" ],
+            "format" : "int64",
+            "description" : "Total units sold",
+            "example" : 150
+          }
+        }
+      },
+      "UpdateProfileDTO" : {
+        "type" : "object",
+        "description" : "Profile update payload (all fields optional)",
+        "properties" : {
+          "email" : {
+            "type" : [ "string" ],
+            "description" : "New email",
+            "example" : "newemail@example.com"
+          },
+          "password" : {
+            "type" : [ "string" ],
+            "description" : "New password (must contain uppercase, lowercase, number, special char)",
+            "example" : "NewPass123!",
+            "maxLength" : 40,
+            "minLength" : 8,
+            "pattern" : "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[@$!%*?&])[A-Za-z\\d@$!%*?&]{8,}$"
+          },
+          "userName" : {
+            "type" : [ "string" ],
+            "description" : "New username",
+            "example" : "newuser1",
+            "maxLength" : 20,
+            "minLength" : 3
+          }
+        }
+      },
+      "UserProfileDTO" : {
+        "type" : "object",
+        "description" : "User profile response including DOB badge fields",
+        "properties" : {
+          "badgeVerifiedAt" : {
+            "type" : [ "string" ],
+            "format" : "date-time",
+            "description" : "Timestamp when badge was verified by admin",
+            "example" : null
+          },
+          "disabilityDescription" : {
+            "type" : [ "string" ],
+            "description" : "Description of disability for DOB badge verification",
+            "example" : "Wheelchair user since 2019"
+          },
+          "email" : {
+            "type" : [ "string" ],
+            "description" : "Email address",
+            "example" : "user1@example.com"
+          },
+          "isDisabilityOwned" : {
+            "type" : [ "boolean" ],
+            "description" : "Whether user has Disability-Owned Business badge",
+            "example" : true
+          },
+          "roles" : {
+            "type" : [ "array" ],
+            "description" : "Assigned roles",
+            "example" : [ "ROLE_USER", "ROLE_SELLER" ],
+            "items" : {
+              "type" : [ "string" ],
+              "example" : null
+            }
+          },
+          "userId" : {
+            "type" : [ "integer" ],
+            "format" : "int64",
+            "description" : "User ID",
+            "example" : 1
+          },
+          "userName" : {
+            "type" : [ "string" ],
+            "description" : "Username",
+            "example" : "user1"
+          }
+        }
+      }
+    },
+    "securitySchemes" : {
+      "JWT Cookie" : {
+        "bearerFormat" : "JWT",
+        "description" : "JWT authentication via HttpOnly cookie named 'difabelZoneToken'",
+        "scheme" : "bearer",
+        "type" : "http"
+      }
+    }
+  }
+}
