@@ -1,6 +1,6 @@
 spring:
   datasource:
-    url: jdbc:postgresql://localhost:5432/zone-difabel
+    url: jdbc:postgresql://localhost:5432/difabelzone
     username: postgres
     password: postgres
     driver-class-name: org.postgresql.Driver
@@ -28,7 +28,7 @@ spring:
         secret-key: ${JWT_SECRET}
         expiration: 1800000
         secure-cookie: false
-        jwtCookieName: difabelZoneEcommerce
+        jwtCookieName: difabelZoneToken
         refresh-cookie-name: difabelZoneRefresh
         refresh-expiration: 604800000
     file:

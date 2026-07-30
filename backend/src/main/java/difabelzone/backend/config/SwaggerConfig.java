@@ -27,7 +27,7 @@ public class SwaggerConfig {
                           .type(Type.HTTP)
                           .scheme("bearer")
                           .bearerFormat("JWT")
-                          .description("JWT authentication via HttpOnly cookie named 'difabelZoneEcommerce'"))
+                          .description("JWT authentication via HttpOnly cookie named 'difabelZoneToken'"))
                   .externalDocs(new ExternalDocumentation().description("E-Commerce App Documentation")
                           .url("http://localhost:8088/api/v1/swagger-ui/index.html"));
      }

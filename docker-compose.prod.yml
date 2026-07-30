@@ -33,7 +33,11 @@ services:
     environment:
       SPRING_PROFILES_ACTIVE: docker
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+      DB_URL: jdbc:postgresql://db:5432/difabelzone
+      DB_USERNAME: difabelzone
       DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
       RECAPTCHA_SECRET_KEY: ${RECAPTCHA_SECRET_KEY:-}
       SENDGRID_API_KEY: ${SENDGRID_API_KEY:-}
     depends_on:

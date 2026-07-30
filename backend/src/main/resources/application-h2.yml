@@ -1,6 +1,6 @@
 spring:
   datasource:
-    url: jdbc:h2:mem:zone-difabel;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    url: jdbc:h2:mem:difabelzone;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
     username: sa
     password:
     driver-class-name: org.h2.Driver
@@ -27,7 +27,7 @@ spring:
         secret-key: ${JWT_SECRET:fw9o87DcKWuto23KkrukJk+BxsEDvclFO15jzGigFEHhUFIA5IBv0iuLs6x3Sbx3}
         expiration: 1800000
         secure-cookie: false
-        jwtCookieName: difabelZoneEcommerce
+        jwtCookieName: difabelZoneToken
         refresh-cookie-name: difabelZoneRefresh
         refresh-expiration: 604800000
     file:

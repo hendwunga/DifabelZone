@@ -5,6 +5,6 @@ metadata:
   namespace: difabelzone
 data:
   SPRING_PROFILES_ACTIVE: docker
-  DB_URL: jdbc:postgresql://postgres:5432/zone-difabel
+  DB_URL: jdbc:postgresql://postgres:5432/difabelzone
   REDIS_HOST: difabelzone-redis
   REDIS_PORT: "6379"

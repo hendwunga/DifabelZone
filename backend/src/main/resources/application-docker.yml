@@ -31,7 +31,7 @@ spring:
       jwt:
         secret-key: ${JWT_SECRET}
         expiration: 1800000
-        jwtCookieName: difabelZoneEcommerce
+        jwtCookieName: difabelZoneToken
         refresh-cookie-name: difabelZoneRefresh
         refresh-expiration: 604800000
     file:

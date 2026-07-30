@@ -5,7 +5,7 @@ services:
     image: postgres:16-alpine
     container_name: difabelzone-db
     environment:
-      POSTGRES_DB: zone-difabel
+      POSTGRES_DB: difabelzone
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
     ports:
@@ -39,7 +39,7 @@ services:
     environment:
       SPRING_PROFILES_ACTIVE: docker
       JWT_SECRET: ${JWT_SECRET:-base64-secret-key-change-in-production-32chars}
-      DB_URL: jdbc:postgresql://postgres:5432/zone-difabel
+      DB_URL: jdbc:postgresql://postgres:5432/difabelzone
       DB_USERNAME: postgres
       DB_PASSWORD: postgres
       REDIS_HOST: redis

@@ -14,4 +14,4 @@ springdoc:
   writer-with-order-by-keys: true
 server:
   servlet:
-    context-path: /api/v1/
+    context-path: /api/v1
