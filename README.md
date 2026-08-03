@@ -96,22 +96,171 @@ DifabelZone is a full-featured e-commerce REST API built with Spring Boot 3.4 + 
 
 ## Architecture
 
-<img src="docs/diagrams/architecture.svg" alt="DifabelZone architecture" />
+> Diagram di bawah dibuat dengan **Mermaid.js** (di-render langsung oleh GitHub). Garis putus-putus = komponen **planned** (belum ada di kode).
 
-Request flow: Client → Spring Security filter chain (CORS → JWT → rate limiting → exception translation) → context path `/api/v1` → Controllers → Services → Repositories, with external integrations (SendGrid, Midtrans, reCAPTCHA) and the data store selected by the active profile.
+### 1. Arsitektur & Alur Request (Overview)
 
-> Sumber diagram: `docs/diagrams/architecture.excalidraw` (bisa diedit ulang di [Excalidraw](https://excalidraw.com/)).
+```mermaid
+flowchart TB
+    classDef planned fill:#fff3cd,stroke:#d97706,stroke-dasharray: 4 4
+    classDef store fill:#e8f5e9,stroke:#2e7d32
+    classDef ext fill:#ede7f6,stroke:#5e35b1
+
+    CLI["Client · Web / Mobile Frontend"]
+
+    subgraph EXT["External Services"]
+        MID["Midtrans Payment Gateway<br/>POST snap/v1/transactions · GET /v2/{orderId}/status"]:::ext
+        SG["SendGrid · Email & OTP"]:::ext
+        RECAP["Google reCAPTCHA"]:::ext
+    end
+
+    subgraph APP["Spring Boot Application · context-path /api/v1"]
+        subgraph FIL["Security Filter Chain"]
+            F1["CORS"]
+            F2["AuthTokenFilter · JWT validate + blacklist check"]
+            F3["RateLimitInterceptor · in-memory per-IP"]
+            F4["Exception Translation"]
+        end
+
+        subgraph CTRL["Controller Layer"]
+            C_AUTH["AuthController / EmailVerificationController"]
+            C_ORDER["OrderController"]
+            C_PAY["PaymentController"]
+            C_PROOF["PaymentProofController"]
+            C_DON["DonationWishlistController"]
+        end
+
+        subgraph SVC["Service Layer · Business Logic"]
+            S_OTP["OtpVerificationServiceImpl"]
+            S_ORDER["OrderServiceImpl · placeOrder"]
+            S_MID["MidtransServiceImpl<br/>chargeOrder / chargeDonation / handleNotification / reconcile"]
+            S_API["MidtransApiClient · RestClient + verifySignature (SHA-512)"]
+            S_PROOF["PaymentProofServiceImpl · approve / reject"]
+            S_DON["DonationWishlistServiceImpl · confirmDonation"]
+        end
+
+        REPO["Repositories · Spring Data JPA"]
+
+        IDEMP["Idempotency Key via Redis"]:::planned
+        STRAT["Payment Strategy (PaymentIntent / CheckoutSession)"]:::planned
+    end
+
+    subgraph DATA["Data & Caching Layer"]
+        PG[("PostgreSQL · orders · payments · payment_proofs · donations · donation_wishlists")]:::store
+        RD[("Redis · OTP store · JWT blacklist · cache (categories / productById)")]:::store
+    end
+
+    CLI -->|"1 · HTTP request (JWT cookie)"| FIL
+    F1 --> F2 --> F3 --> F4
+    F4 -->|"2 · Dispatch /api/v1/*"| CTRL
+
+    C_AUTH --> S_OTP
+    C_ORDER --> S_ORDER
+    C_PAY --> S_MID
+    C_PROOF --> S_PROOF
+    C_DON --> S_DON
+
+    C_PAY -.->|"3 · Check Idempotency Key (planned)"| IDEMP
+    IDEMP -.->|"GET + EXPIRE"| RD
+    C_PAY -.->|"Strategy dispatch (planned)"| STRAT
+    STRAT -.-> S_MID
+
+    S_ORDER -->|"4 · validate stock/coupon · create order + payment PENDING"| REPO
+    S_MID -->|"5 · Process ke Payment Gateway"| S_API
+    S_API -->|"POST snap/v1/transactions"| MID
+    MID -->|"snapToken + redirectUrl"| S_API
+    S_MID -->|"6 · Simpan ke Database (pgStatus=PENDING)"| REPO
+    REPO --> PG
+
+    MID -->|"7 · Webhook → POST /public/payments/midtrans/notification"| C_PAY
+    C_PAY -->|"8 · verifySignature SHA-512"| S_MID
+    S_MID -->|"9 · applyStatus → ORDER_ACCEPTED / CANCELLED"| REPO
+    S_MID -->|"10 · Poll GET /v2/{id}/status · Reconcile job 10 min"| MID
+
+    S_PROOF -->|"11 · approve proof → ORDER_ACCEPTED"| REPO
+    S_DON -->|"12 · confirmDonation → collectedAmount / FUNDED"| REPO
+    S_OTP -->|"saveOtp / verifyOtp"| RD
+    F2 -->|"token blacklist lookup"| RD
+    S_ORDER -->|"@Cacheable hit/miss"| RD
+    S_OTP --> SG
+    C_AUTH --> RECAP
+```
+
+### 2. Payment Intent Flow (Order & Donation via Midtrans Snap)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant F as Client / Frontend
+    participant C as PaymentController
+    participant M as MidtransServiceImpl
+    participant A as MidtransApiClient
+    participant G as Midtrans Gateway
+    participant R as Redis
+    participant P as PostgreSQL
+
+    F->>C: POST /users/orders/{orderId}/midtrans/charge (JWT)
+    Note over C,M: X-Idempotency-Key check (planned, via Redis)
+    C->>M: chargeOrder(email, orderId)
+    M->>A: createSnapTransaction(transaction_details)
+    A->>G: POST snap/v1/transactions
+    G-->>A: snapToken + redirectUrl
+    A-->>M: MidtransChargeResponse
+    M->>P: save pgSnapToken/pgRedirectUrl · pgStatus=PENDING
+    M-->>C: MidtransChargeResponse
+    C-->>F: snapToken + redirectUrl
+    F->>G: open Midtrans Snap · user pays off-site
+    Note over M,G: Path sama untuk Donation:<br/>POST /users/donations/{donationId}/midtrans/charge<br/>order_id = DON-{donationId}
+```
+
+### 3. Webhook / Session Flow (Konfirmasi Status Pembayaran)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant G as Midtrans Gateway
+    participant C as PaymentController
+    participant M as MidtransServiceImpl
+    participant A as MidtransApiClient
+    participant P as PostgreSQL
+
+    G->>C: POST /public/payments/midtrans/notification (order_id, status_code, gross_amount, signature_key)
+    C->>M: handleNotification(payload)
+    M->>A: verifySignature() → SHA-512(serverKey + orderId + statusCode + grossAmount)
+    A-->>M: valid (constant-time compare)
+    alt order_id diawali "DON-"
+        M->>P: applyDonationStatus → confirmDonation<br/>(collectedAmount += amount · status FUNDED jika target tercapai)
+    else order produk
+        M->>P: applyStatus → capture/settlement = ORDER_ACCEPTED<br/>deny/cancel/expire/failure = CANCELLED
+    end
+    M->>P: OrderStatusHistory · audit trail
+    M-->>C: 200 OK
+    Note over M: Safety net: MidtransReconciliationJob (polling tiap 10 menit)<br/>+ admin POST /admin/payments/reconcile jika webhook terlewat
+```
+
+Request flow: Client → Spring Security filter chain (CORS → JWT → rate limiting in-memory → exception translation) → context path `/api/v1` → Controllers → Services → Repositories, dengan integrasi eksternal (Midtrans, SendGrid, reCAPTCHA) dan datastore sesuai profile aktif.
+
+> Sumber diagram layer umum: `docs/diagrams/architecture.excalidraw` (bisa diedit ulang di [Excalidraw](https://excalidraw.com/)). Diagram alur di atas memakai Mermaid inline (sumber = file ini sendiri).
 
 ### Layer Description
 
 | Layer | Responsibility |
 |-------|---------------|
 | **Controllers** | HTTP request handling, validation, response formatting (27 controllers) |
-| **Services** | Business logic, transaction management, external service calls |
+| **Services** | Business logic, transaction management, external service calls (`MidtransServiceImpl`, `OtpVerificationServiceImpl`, dst.) |
 | **Repositories** | Database access via Spring Data JPA (28 repositories) |
 | **Config** | Security, caching, WebSocket, CORs, rate limiting, OpenAPI |
 | **DTOs** | Request/response data transfer objects with `@Schema` annotations (35+ DTOs) |
 | **Entities** | JPA entity classes mapped to PostgreSQL tables (28 entities + 3 join tables) |
+
+Catatan arsitektur (sesuai kode saat ini):
+
+- **Payment gateway = Midtrans saja** (Snap). Tidak ada pola Strategy; semua alur payment lewat satu implementasi `MidtransServiceImpl` + `MidtransApiClient`.
+- **Idempotency key belum ada** — `Order` memakai `@Version` optimistic-lock sebagai pengaman konflik update saja. Idempotency di-diagram sebagai *planned*.
+- **Redis aktif hanya di profile `docker`** untuk OTP store, OTP rate limiter, JWT token blacklist, dan Spring Cache (`categories`, `productById`). Di profile `h2`/`dev` diganti implementasi in-memory.
+- **Rate limiting HTTP berbasis in-memory** (`ConcurrentHashMap` per-IP di `RateLimitInterceptor`), bukan Redis.
+- Tanpa `MIDTRANS_SERVER_KEY`, seluruh alur berjalan dalam **dev-mock mode** (snap token palsu, tetap menyimpan state `PENDING`).
+- Webhook diverifikasi dengan **SHA-512** atas `serverKey + orderId + statusCode + grossAmount` (constant-time compare).
 
 ---
 
