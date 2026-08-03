@@ -36,6 +36,8 @@ services:
       JWT_SECRET: dev-jwt-secret-key-for-development-only
       RECAPTCHA_SECRET_KEY: ""
       SENDGRID_API_KEY: ""
+      MIDTRANS_SERVER_KEY: ""
+      MIDTRANS_CLIENT_KEY: ""
     depends_on:
       db:
         condition: service_healthy

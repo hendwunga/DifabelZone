@@ -26,8 +26,6 @@ DifabelZone is a full-featured e-commerce REST API built with Spring Boot 3.4 + 
 - [API Endpoints](#api-endpoints)
 - [Authentication Flow](#authentication-flow)
 - [Testing](#testing)
-- [Deployment](#deployment)
-- [CI/CD Pipeline](#cicd-pipeline)
 - [Contributing](#contributing)
 
 ---
@@ -91,8 +89,7 @@ DifabelZone is a full-featured e-commerce REST API built with Spring Boot 3.4 + 
 | **Maps** | ModelMapper 3.2.6 + record module |
 | **Build** | Maven 3.x |
 | **Container** | Docker + Docker Compose |
-| **CI/CD** | GitHub Actions |
-| **Orchestration** | Kubernetes (K8s manifests included) |
+| **CI** | GitHub Actions |
 | **Monitoring** | Spring Actuator + Prometheus |
 
 ---
@@ -242,7 +239,6 @@ docker compose -f docker-compose.local.yml logs -f backend
 |------|---------|
 | `docker-compose.local.yml` | Local dev with PostgreSQL + Redis + pre-built JAR |
 | `docker-compose.dev.yml` | Dev with hot-reload (`develop.watch`) |
-| `docker-compose.prod.yml` | Production (pulls image from GHCR) |
 
 ---
 
@@ -361,21 +357,8 @@ DifabelZone/
 │   └── Dockerfile                   # Multi-stage Docker build
 ├── docker-compose.dev.yml           # Dev Docker (hot-reload)
 ├── docker-compose.local.yml         # Local production-like
-├── docker-compose.prod.yml          # Production deployment
-├── k8s/                             # Kubernetes manifests
-│   ├── namespace.yaml
-│   ├── deployment.yaml
-│   ├── service.yaml
-│   ├── configmap.yaml
-│   ├── hpa.yaml
-│   ├── ingress.yaml
-│   └── kustomization.yaml
-├── scripts/
-│   ├── setup-vps.sh                 # One-command VPS setup
-│   └── deploy.sh                    # Pull + restart + health check
 ├── .github/workflows/
-│   ├── ci.yml                       # Build + test on push/PR
-│   └── deploy.yml                   # Build image + SSH deploy
+│   └── ci.yml                       # Build + test on push/PR
 ├── Makefile                         # dev-up, test, build, etc.
 └── insomnia-collection.json         # API request collection
 ```
@@ -821,55 +804,6 @@ cd backend
 
 ---
 
-## Deployment
-
-### Production (VPS)
-
-```bash
-# 1. SSH into VPS
-ssh root@your-vps-ip
-
-# 2. One-command setup (installs Docker, creates /opt/difabelzone)
-curl -fsSL https://raw.githubusercontent.com/hendwunga/DifabelZone/main/scripts/setup-vps.sh | bash
-
-# 3. Configure environment
-nano /opt/difabelzone/.env
-# Set: DB_PASSWORD, JWT_SECRET, RECAPTCHA_SECRET_KEY, SENDGRID_API_KEY
-
-# 4. Deploy (manual)
-bash /opt/difabelzone/scripts/deploy.sh
-```
-
-### CI/CD (GitHub Actions)
-
-Push to `main` or tag `v*` triggers:
-
-1. **Test** — `./mvnw test` (106 tests)
-2. **Build** — `./mvnw package -DskipTests`
-3. **Docker** — Build & push image to `ghcr.io`
-4. **Deploy** — SSH into VPS, pull new image, restart
-
-**Required GitHub Secrets:**
-
-| Secret | Description |
-|--------|-------------|
-| `DEPLOY_HOST` | VPS IP address |
-| `DEPLOY_USER` | SSH username (usually `root`) |
-| `DEPLOY_SSH_KEY` | SSH private key |
-| `DEPLOY_PORT` | SSH port (optional, default 22) |
-
-### Kubernetes
-
-K8s manifests in `k8s/`:
-
-```bash
-kubectl apply -k k8s/
-```
-
-Includes: Namespace, Deployment, Service, Ingress, HPA, ConfigMap, Secret.
-
----
-
 ## Makefile Commands
 
 | Command | Description |
@@ -881,35 +815,6 @@ Includes: Namespace, Deployment, Service, Ingress, HPA, ConfigMap, Secret.
 | `make test` | Run all tests |
 | `make run-h2` | Run app with H2 profile |
 | `make clean` | Clean build artifacts |
-
----
-
-## CI/CD Pipeline
-
-```
-Push to main / tag v*
-         │
-         ▼
-  ┌──────────────┐
-  │  ci.yml      │
-  │  - test      │
-  │  - build     │
-  └──────┬───────┘
-         │ on success
-         ▼
-  ┌──────────────┐
-  │  deploy.yml  │
-  │  - Build &   │
-  │    Push      │
-  │    Docker    │
-  │    Image     │
-  ├──────────────┤
-  │  - SSH into  │
-  │    VPS       │
-  │  - Pull &    │
-  │    Restart   │
-  └──────────────┘
-```
 
 ---
 
