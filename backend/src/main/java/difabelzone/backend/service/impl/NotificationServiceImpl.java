@@ -8,7 +8,6 @@ import difabelzone.backend.entity.User;
 import difabelzone.backend.dto.response.NotificationDTO;
 import difabelzone.backend.dto.response.PagedResponse;
 import difabelzone.backend.repository.NotificationRepository;
-import org.modelmapper.ModelMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
@@ -24,16 +23,14 @@ import difabelzone.backend.service.NotificationService;
 @Service
 public class NotificationServiceImpl implements NotificationService {
 
-    private static final Logger log = LoggerFactory.getLogger(NotificationServiceImpl.class);
+     private static final Logger log = LoggerFactory.getLogger(NotificationServiceImpl.class);
      private final NotificationRepository notificationRepository;
-     private final ModelMapper modelMapper;
      private final WebSocketSessionManager sessionManager;
      private final ObjectMapper objectMapper;
 
-     public NotificationServiceImpl(NotificationRepository notificationRepository, ModelMapper modelMapper,
+     public NotificationServiceImpl(NotificationRepository notificationRepository,
                                     WebSocketSessionManager sessionManager, ObjectMapper objectMapper) {
           this.notificationRepository = notificationRepository;
-          this.modelMapper = modelMapper;
           this.sessionManager = sessionManager;
           this.objectMapper = objectMapper;
      }
@@ -42,10 +39,7 @@ public class NotificationServiceImpl implements NotificationService {
      public List<NotificationDTO> getUserNotifications(Long userId) {
           List<Notification> notifications = notificationRepository.findByUserUserIdOrderByCreatedAtDesc(userId);
            return notifications.stream()
-                   .map(n -> {
-                        NotificationDTO dto = modelMapper.map(n, NotificationDTO.class);
-                        return new NotificationDTO(dto.notificationId(), dto.message(), n.getType().name(), dto.isRead(), dto.createdAt());
-                   })
+                   .map(this::toDTO)
                    .toList();
      }
 
@@ -54,13 +48,14 @@ public class NotificationServiceImpl implements NotificationService {
           Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.fromString(sortOrder), sortBy));
           Page<Notification> notificationPage = notificationRepository.findByUserUserIdOrderByCreatedAtDesc(userId, pageable);
           List<NotificationDTO> content = notificationPage.getContent().stream()
-                  .map(n -> {
-                       NotificationDTO dto = modelMapper.map(n, NotificationDTO.class);
-                       return new NotificationDTO(dto.notificationId(), dto.message(), n.getType().name(), dto.isRead(), dto.createdAt());
-                  })
+                  .map(this::toDTO)
                   .toList();
           return new PagedResponse<>(content, notificationPage.getNumber(), notificationPage.getSize(),
                   notificationPage.getTotalElements(), notificationPage.getTotalPages(), notificationPage.isLast());
+     }
+
+     private NotificationDTO toDTO(Notification n) {
+          return new NotificationDTO(n.getNotificationId(), n.getMessage(), n.getType().name(), n.isRead(), n.getCreatedAt());
      }
 
      @Override

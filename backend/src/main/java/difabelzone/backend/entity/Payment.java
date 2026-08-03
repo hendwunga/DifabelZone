@@ -31,6 +31,12 @@ public class Payment {
 
      private String pgName;
 
+     @Column(name = "pg_snap_token")
+     private String pgSnapToken;
+
+     @Column(name = "pg_redirect_url")
+     private String pgRedirectUrl;
+
 
      public Payment(String paymentMethod, String pgPaymentId, String pgStatus,
                     String pgResponseMessage, String pgName) {

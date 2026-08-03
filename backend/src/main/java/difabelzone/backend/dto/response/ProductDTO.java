@@ -29,10 +29,14 @@ public class ProductDTO {
      private BigDecimal discount;
      @Schema(description = "Price after discount", example = "200000")
      private BigDecimal specialPrice;
+     @Schema(description = "Flash sale price when an active flash sale covers this product, otherwise null", example = "180000")
+     private BigDecimal flashSalePrice;
      @Schema(description = "List of accessibility attributes")
      private List<AccessibilityAttributeDTO> accessibilityAttributes;
      @Schema(description = "Average accessibility rating (1-5)", example = "4.5")
      private Double averageAccessibilityScore;
+     @Schema(description = "Average customer rating (1-5)", example = "4.7")
+     private Double averageRating;
      @Schema(description = "Seller user ID", example = "2")
      private Long sellerId;
      @Schema(description = "Seller display name", example = "seller1")

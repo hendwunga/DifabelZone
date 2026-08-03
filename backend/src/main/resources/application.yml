@@ -5,13 +5,24 @@ springdoc:
   default-produces-media-type: application/json
   api-docs:
     path: /api-docs
-  swagger-ui:
-    path: /swagger-ui/index.html
-    urls[0]:
-      name: DifabelZone API
-      url: /api/v1/api-docs
   show-actuator: false
   writer-with-order-by-keys: true
 server:
   servlet:
     context-path: /api/v1
+app:
+  otp:
+    expiry-minutes: 5
+    max-attempts: 5
+    resend-cooldown-seconds: 60
+    resend-max-per-window: 5
+    resend-window-minutes: 60
+  midtrans:
+    reconcile:
+      enabled: true
+      initial-delay-ms: 600000
+      interval-ms: 600000
+midtrans:
+  server-key: ${MIDTRANS_SERVER_KEY:}
+  client-key: ${MIDTRANS_CLIENT_KEY:}
+  is-production: false

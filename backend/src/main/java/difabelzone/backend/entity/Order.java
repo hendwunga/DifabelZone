@@ -46,6 +46,12 @@ public class Order {
 
      private BigDecimal totalAmount;
 
+     @Column(name = "coupon_code", length = 50)
+     private String couponCode;
+
+     @Column(name = "coupon_discount", precision = 10, scale = 2)
+     private BigDecimal couponDiscount;
+
      @Enumerated(EnumType.STRING)
      @Column(length = 30)
      private OrderStatus orderStatus;

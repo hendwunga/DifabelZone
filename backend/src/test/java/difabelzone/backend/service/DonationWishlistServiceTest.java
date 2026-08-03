@@ -42,12 +42,6 @@ class DonationWishlistServiceTest {
     @Mock
     private UserRepository userRepository;
 
-    @Mock
-    private NotificationService notificationService;
-
-    @Mock
-    private EmailService emailService;
-
     @InjectMocks
     private DonationWishlistServiceImpl wishlistService;
 
@@ -156,7 +150,7 @@ class DonationWishlistServiceTest {
     }
 
     @Test
-    void donate_success() {
+    void donate_success_createsPendingDonation() {
         when(wishlistRepository.findById(1L)).thenReturn(Optional.of(wishlist));
         when(userRepository.findById(2L)).thenReturn(Optional.of(donor));
         when(donationRepository.save(any(Donation.class))).thenAnswer(invocation -> {
@@ -165,17 +159,16 @@ class DonationWishlistServiceTest {
             d.setDonatedAt(LocalDateTime.now());
             return d;
         });
-        when(wishlistRepository.save(any(DonationWishlist.class))).thenReturn(wishlist);
-        doNothing().when(notificationService).sendNotification(any(), any(), any());
 
         DonationDTO result = wishlistService.donate(1L, 2L, donateRequest);
 
         assertThat(result).isNotNull();
         assertThat(result.donationId()).isEqualTo(1L);
         assertThat(result.amount()).isEqualByComparingTo(BigDecimal.valueOf(50000));
+        assertThat(result.status()).isEqualTo("PENDING");
+        assertThat(wishlist.getCollectedAmount()).isEqualByComparingTo(BigDecimal.ZERO);
         verify(donationRepository, times(1)).save(any(Donation.class));
-        verify(notificationService, times(1)).sendNotification(any(), any(), any());
-        verify(emailService, times(1)).sendDonationThankYou(anyString(), anyString(), anyString(), any());
+        verify(wishlistRepository, never()).save(any(DonationWishlist.class));
     }
 
     @Test

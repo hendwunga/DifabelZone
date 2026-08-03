@@ -42,6 +42,21 @@ public class User extends AuditableBase {
      @Column(name = "badge_verified_at")
      private LocalDateTime badgeVerifiedAt;
 
+     @Column(name = "email_verified", nullable = false)
+     private Boolean emailVerified = false;
+
+     @Column(name = "store_name", length = 100)
+     private String storeName;
+
+     @Column(name = "bio", length = 1000)
+     private String bio;
+
+     @Column(name = "profile_picture", length = 255)
+     private String profilePicture;
+
+     @Column(name = "location", length = 150)
+     private String location;
+
      public User(String userName, String email, String password) {
           this.userName = userName;
           this.email = email;

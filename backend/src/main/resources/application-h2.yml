@@ -39,7 +39,7 @@ spring:
       url: http://localhost:5173/
     sendgrid:
       api-key: ${SENDGRID_API_KEY:}
-      from-email: noreply@difabelzone.com
+      from-email: hendrowunga8@gmail.com
 server:
   port: 8088
 
@@ -51,6 +51,11 @@ app:
   captcha:
     enabled: false
     secret-key: ""
+
+midtrans:
+  server-key: ${MIDTRANS_SERVER_KEY:}
+  client-key: ${MIDTRANS_CLIENT_KEY:}
+  is-production: false
 
 logging:
   level:

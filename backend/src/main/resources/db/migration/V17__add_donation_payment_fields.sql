@@ -1,0 +1,7 @@
+ALTER TABLE donations ADD COLUMN pg_name VARCHAR(50);
+ALTER TABLE donations ADD COLUMN pg_status VARCHAR(50) DEFAULT 'PENDING';
+ALTER TABLE donations ADD COLUMN pg_snap_token VARCHAR(500);
+ALTER TABLE donations ADD COLUMN pg_redirect_url VARCHAR(500);
+ALTER TABLE donations ADD COLUMN pg_payment_id VARCHAR(100);
+ALTER TABLE donations ADD COLUMN pg_response_message VARCHAR(500);
+ALTER TABLE donations ADD COLUMN confirmed BOOLEAN DEFAULT FALSE;

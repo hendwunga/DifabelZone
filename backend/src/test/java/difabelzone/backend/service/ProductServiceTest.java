@@ -12,6 +12,7 @@ import difabelzone.backend.exception.ResourceNotFoundException;
 import difabelzone.backend.repository.CartRepository;
 import difabelzone.backend.repository.CategoryRepository;
 import difabelzone.backend.repository.ProductRepository;
+import difabelzone.backend.service.impl.FlashSalePriceResolver;
 import difabelzone.backend.service.impl.ProductServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -22,17 +23,20 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.modelmapper.ModelMapper;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
@@ -55,6 +59,8 @@ class ProductServiceTest {
     private ReviewService reviewService;
     @Mock
     private ModelMapper modelMapper;
+    @Mock
+    private FlashSalePriceResolver flashSalePriceResolver;
 
     @InjectMocks
     private ProductServiceImpl productService;
@@ -68,6 +74,8 @@ class ProductServiceTest {
     void setUp() {
         ReflectionTestUtils.setField(productService, "path", "test-path");
         ReflectionTestUtils.setField(productService, "imageBaseUrl", "http://test.com/images");
+        lenient().when(flashSalePriceResolver.activeFlashPrice(any(Long.class))).thenReturn(Optional.empty());
+        lenient().when(flashSalePriceResolver.activeFlashPricesFor(anyCollection())).thenReturn(java.util.Map.of());
 
         category = new Category();
         category.setCategoryId(1L);
@@ -197,12 +205,149 @@ class ProductServiceTest {
         when(reviewService.getAverageAccessibilityScore(anyLong())).thenReturn(0.0);
 
         ProductResponse response = productService.getAllProducts(0, 10, "productId", "asc",
-                "Test", null, null, null, null, null, null);
+                "Test", null, null, null, null, null, null, null, "any", null);
 
         assertThat(response).isNotNull();
         assertThat(response.getContent()).hasSize(1);
         assertThat(response.getContent().get(0).getImage()).isEqualTo("http://test.com/images/default.png");
         verify(productRepository, times(1)).findAll(any(Specification.class), any(Pageable.class));
+    }
+
+    @Test
+    void getAllProducts_invalidSortBy_throwsException() {
+        assertThatThrownBy(() -> productService.getAllProducts(0, 10, "unknownField", "asc",
+                null, null, null, null, null, null, null, null, "any", null))
+                .isInstanceOf(APIException.class)
+                .hasMessageContaining("Invalid sortBy");
+        verify(productRepository, never()).findAll(any(Specification.class), any(Pageable.class));
+    }
+
+    @Test
+    void getAllProducts_sellerIdFilter_passesToRepository() {
+        Page<Product> productPage = mock(Page.class);
+        when(productPage.getContent()).thenReturn(List.of(product));
+        when(productPage.getNumber()).thenReturn(0);
+        when(productPage.getSize()).thenReturn(10);
+        when(productPage.getTotalElements()).thenReturn(1L);
+        when(productPage.getTotalPages()).thenReturn(1);
+        when(productPage.isLast()).thenReturn(true);
+        when(productRepository.findAll(any(Specification.class), any(Pageable.class))).thenReturn(productPage);
+        when(modelMapper.map(product, ProductDTO.class)).thenReturn(productDTO);
+        when(reviewService.getAverageAccessibilityScore(anyLong())).thenReturn(0.0);
+
+        ProductResponse response = productService.getAllProducts(0, 10, "productId", "asc",
+                null, null, null, 2L, null, null, null, null, "any", null);
+
+        assertThat(response).isNotNull();
+        assertThat(response.getContent()).hasSize(1);
+        verify(productRepository, times(1)).findAll(any(Specification.class), any(Pageable.class));
+    }
+
+    @Test
+    void getAllProducts_priceAliasSort_works() {
+        Page<Product> productPage = mock(Page.class);
+        when(productPage.getContent()).thenReturn(List.of(product));
+        when(productPage.getNumber()).thenReturn(0);
+        when(productPage.getSize()).thenReturn(10);
+        when(productPage.getTotalElements()).thenReturn(1L);
+        when(productPage.getTotalPages()).thenReturn(1);
+        when(productPage.isLast()).thenReturn(true);
+        when(productRepository.findAll(any(Specification.class), any(Pageable.class))).thenReturn(productPage);
+        when(modelMapper.map(product, ProductDTO.class)).thenReturn(productDTO);
+        when(reviewService.getAverageAccessibilityScore(anyLong())).thenReturn(0.0);
+
+        ProductResponse response = productService.getAllProducts(0, 10, "price", "asc",
+                null, null, null, null, null, null, null, null, "any", null);
+
+        assertThat(response).isNotNull();
+        verify(productRepository, times(1)).findAll(any(Specification.class), any(Pageable.class));
+    }
+
+    @Test
+    void getAllProducts_sortByAccessibilityScore_sortsAcrossEntireDataset() {
+        Product product2 = new Product();
+        product2.setProductId(2L);
+        product2.setProductName("Product 2");
+        product2.setSpecialPrice(BigDecimal.valueOf(80));
+        Product product3 = new Product();
+        product3.setProductId(3L);
+        product3.setProductName("Product 3");
+        product3.setSpecialPrice(BigDecimal.valueOf(70));
+
+        when(productRepository.findAll(any(Specification.class), any(Sort.class)))
+                .thenReturn(List.of(product, product2, product3));
+        when(modelMapper.map(any(Product.class), eq(ProductDTO.class))).thenAnswer(invocation -> {
+            Product p = invocation.getArgument(0);
+            ProductDTO dto = new ProductDTO();
+            dto.setProductId(p.getProductId());
+            dto.setProductName(p.getProductName());
+            dto.setSpecialPrice(p.getSpecialPrice());
+            return dto;
+        });
+        when(reviewService.getAverageAccessibilityScores(anyList())).thenReturn(Map.of(1L, 2.0, 2L, 5.0, 3L, 3.5));
+        when(reviewService.getAverageRatings(anyList())).thenReturn(Map.of());
+
+        ProductResponse response = productService.getAllProducts(0, 10, "accessibilityScore", "desc",
+                null, null, null, null, null, null, null, null, "any", null);
+
+        assertThat(response.getContent()).extracting(ProductDTO::getProductId).containsExactly(2L, 3L, 1L);
+        assertThat(response.getTotalElements()).isEqualTo(3);
+        assertThat(response.getTotalPages()).isEqualTo(1);
+        verify(productRepository, times(1)).findAll(any(Specification.class), any(Sort.class));
+    }
+
+    @Test
+    void getAllProducts_minAccessibilityScore_filtersAndPaginatesCorrectly() {
+        Product product2 = new Product();
+        product2.setProductId(2L);
+        product2.setProductName("Product 2");
+        product2.setSpecialPrice(BigDecimal.valueOf(80));
+        Product product3 = new Product();
+        product3.setProductId(3L);
+        product3.setProductName("Product 3");
+        product3.setSpecialPrice(BigDecimal.valueOf(70));
+
+        when(productRepository.findAll(any(Specification.class), any(Sort.class)))
+                .thenReturn(List.of(product, product2, product3));
+        when(modelMapper.map(any(Product.class), eq(ProductDTO.class))).thenAnswer(invocation -> {
+            Product p = invocation.getArgument(0);
+            ProductDTO dto = new ProductDTO();
+            dto.setProductId(p.getProductId());
+            dto.setProductName(p.getProductName());
+            dto.setSpecialPrice(p.getSpecialPrice());
+            return dto;
+        });
+        when(reviewService.getAverageAccessibilityScores(anyList())).thenReturn(Map.of(1L, 4.5, 2L, 2.0, 3L, 3.0));
+        when(reviewService.getAverageRatings(anyList())).thenReturn(Map.of());
+
+        ProductResponse response = productService.getAllProducts(0, 1, "productId", "asc",
+                null, null, null, null, null, null, null, null, "any", 3.0);
+
+        assertThat(response.getContent()).extracting(ProductDTO::getProductId).containsExactly(1L);
+        assertThat(response.getTotalElements()).isEqualTo(2);
+        assertThat(response.getTotalPages()).isEqualTo(2);
+        assertThat(response.isLastPage()).isFalse();
+    }
+
+    @Test
+    void getAllProducts_accessibilitySort_withNoReviews_handlesZeroScores() {
+        when(productRepository.findAll(any(Specification.class), any(Sort.class))).thenReturn(List.of(product));
+        when(modelMapper.map(any(Product.class), eq(ProductDTO.class))).thenAnswer(invocation -> {
+            Product p = invocation.getArgument(0);
+            ProductDTO dto = new ProductDTO();
+            dto.setProductId(p.getProductId());
+            dto.setProductName(p.getProductName());
+            dto.setSpecialPrice(p.getSpecialPrice());
+            return dto;
+        });
+        when(reviewService.getAverageAccessibilityScores(anyList())).thenReturn(Map.of());
+        when(reviewService.getAverageRatings(anyList())).thenReturn(Map.of());
+
+        ProductResponse response = productService.getAllProducts(0, 10, "accessibilityScore", "asc",
+                null, null, null, null, null, null, null, null, "any", null);
+
+        assertThat(response.getContent()).hasSize(1);
+        assertThat(response.getContent().get(0).getAverageAccessibilityScore()).isEqualTo(0.0);
     }
 
     @Test

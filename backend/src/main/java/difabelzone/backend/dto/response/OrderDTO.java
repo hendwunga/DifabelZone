@@ -19,8 +19,12 @@ public record OrderDTO(
     LocalDate orderDate,
     @Schema(description = "Payment details")
     PaymentDTO payment,
-    @Schema(description = "Total order amount in IDR", example = "180000")
+    @Schema(description = "Total order amount in IDR after discount", example = "180000")
     BigDecimal totalAmount,
+    @Schema(description = "Applied coupon code, if any", example = "DISABEL10")
+    String couponCode,
+    @Schema(description = "Coupon discount amount in IDR, if any", example = "20000")
+    BigDecimal couponDiscount,
     @Schema(description = "Order status", example = "ORDER_ACCEPTED")
     OrderStatus orderStatus,
     @Schema(description = "Shipping address ID", example = "1")

@@ -76,4 +76,23 @@ public class EmailServiceImpl implements EmailService {
             """.formatted(donorName, amount.toPlainString(), wishlistTitle);
         sendEmail(to, subject, body);
     }
+
+    @Override
+    public void sendVerificationOtp(String to, String otpCode) {
+        log.info("Email verification OTP for {} is {}", to, otpCode);
+        if (sendGrid == null) {
+            log.info("DEV MODE (SendGrid not configured): skipping actual email send to {}", to);
+            return;
+        }
+        String subject = "Your DifabelZone Email Verification Code";
+        String body = """
+            <h2>Welcome to DifabelZone!</h2>
+            <p>Use the code below to verify your email address:</p>
+            <h1 style="letter-spacing: 8px; color: #1a237e;">%s</h1>
+            <p>This code is valid for a limited time. If you did not create an account, you can ignore this email.</p>
+            <br/>
+            <p>Best regards,<br/>DifabelZone Team</p>
+            """.formatted(otpCode);
+        sendEmail(to, subject, body);
+    }
 }

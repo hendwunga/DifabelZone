@@ -20,5 +20,7 @@ public record DonationDTO(
     @Schema(description = "Optional donor message", example = "Semangat terus!")
     String message,
     @Schema(description = "Donation timestamp")
-    LocalDateTime donatedAt
+    LocalDateTime donatedAt,
+    @Schema(description = "Payment status", example = "PENDING")
+    String status
 ) {}

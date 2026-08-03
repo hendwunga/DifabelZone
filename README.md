@@ -384,69 +384,330 @@ DifabelZone/
 
 ## API Endpoints
 
-### Public (no auth required)
+### OpenAPI Export
+
+Download OpenAPI specification for frontend development.
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| GET | `/public/categories` | List all categories |
-| GET | `/public/products` | List products (paginated, searchable) |
-| GET | `/public/products/{id}` | Product details |
-| GET | `/public/products/{id}/reviews` | Product reviews |
-| GET | `/public/products/{id}/images` | Product images |
-| GET | `/public/flash-sales` | Active flash sales |
-| GET | `/public/donation-wishlists` | Public donation wishlists |
-| GET | `/public/api-docs/export.json` | Download OpenAPI spec |
-| POST | `/auth/signin` | Login |
-| POST | `/auth/signup` | Register |
-| GET | `/auth/username` | Get username (auth optional) |
-| POST | `/auth/refresh` | Refresh JWT token |
+| GET | `/public/api-docs/export.json` | Download OpenAPI spec as pretty-printed JSON |
 
-### User (authenticated)
+### Authentication
+
+User registration, login, and logout.
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | `/auth/refresh` | Refresh JWT token using refresh token |
+| POST | `/auth/signin` | User login |
+| POST | `/auth/signout` | Logout and blacklist JWT token, revoke refresh token |
+| POST | `/auth/signup` | Register new user |
+| GET | `/auth/user` | Get current user details with roles |
+| GET | `/auth/username` | Get current authenticated username |
+
+### Email Verification
+
+Email verification via 6-digit OTP.
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | `/auth/send-otp` | Send/resend verification OTP |
+| POST | `/auth/verify-otp` | Verify email with OTP |
+
+### User Profile
+
+User profile management.
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
 | GET | `/users/profile` | Get user profile |
-| PUT | `/users/profile` | Update profile |
-| GET | `/users/cart` | Get cart contents |
-| POST | `/users/cart/products/{id}/qty/{qty}` | Add to cart |
-| PUT | `/users/cart/update` | Update cart item |
-| DELETE | `/users/cart/products/{id}` | Remove from cart |
-| GET | `/users/orders` | List user orders |
-| POST | `/users/orders/payments/{method}` | Place order |
-| GET | `/users/orders/{id}/status` | Order status history |
-| GET | `/users/addresses` | List addresses |
-| POST | `/users/addresses` | Create address |
-| GET | `/users/wishlist` | List wishlist items |
-| POST | `/users/wishlist/products/{id}` | Add to wishlist |
-| GET | `/users/notifications` | List notifications |
-| POST | `/users/donation-wishlists` | Create wishlist |
-| POST | `/users/donation-wishlists/{id}/donate` | Donate to wishlist |
-| POST | `/users/badges/request` | Request DOB badge |
-| POST | `/users/messages` | Send message |
-| POST | `/auth/signout` | Logout |
+| PUT | `/users/profile` | Update user profile |
 
-### Admin (ROLE_ADMIN required)
+### Category
+
+Product category management.
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| GET | `/admin/dashboard` | Dashboard stats |
 | POST | `/admin/categories` | Create category |
-| PUT | `/admin/categories/{id}` | Update category |
-| DELETE | `/admin/categories/{id}` | Delete category |
-| POST | `/admin/categories/{id}/products` | Create product |
-| PUT | `/admin/products/{id}` | Update product |
-| DELETE | `/admin/products/{id}` | Delete product |
-| POST | `/admin/products/{id}/images` | Upload product image |
-| POST | `/admin/flash-sales` | Create flash sale |
-| DELETE | `/admin/flash-sales/{id}` | Delete flash sale |
+| DELETE | `/admin/categories/{categoryId}` | Delete category |
+| PUT | `/admin/categories/{categoryId}` | Update category |
+| GET | `/public/categories` | Get all categories |
+
+### Product
+
+Product CRUD and search operations.
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | `/admin/categories/{categoryId}/products` | Create product |
+| DELETE | `/admin/products/{productId}` | Delete product |
+| PUT | `/admin/products/{productId}` | Update product |
+| PUT | `/products/{productId}/image` | Update product image |
+| GET | `/public/categories/{categoryId}/products` | Get products by category |
+| GET | `/public/products` | Get all products |
+| GET | `/public/products/keyword/{keyword}` | Search products by keyword |
+| GET | `/public/products/{productId}` | Get product by ID |
+
+### Product Image
+
+Manage product image gallery.
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| DELETE | `/admin/products/images/{imageId}` | Delete product image |
+| POST | `/admin/products/{productId}/images` | Add product image |
+| PUT | `/admin/products/{productId}/images/{imageId}/primary` | Set primary image |
+| GET | `/public/products/{productId}/images` | Get product images |
+
+### Review
+
+Product reviews and ratings.
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/public/products/{productId}/reviews` | Get reviews by product |
+| GET | `/public/products/{productId}/reviews/accessibility-average` | Get average accessibility score |
+| GET | `/public/products/{productId}/reviews/average` | Get average rating |
+| POST | `/users/products/{productId}/reviews` | Create review |
+| DELETE | `/users/products/{productId}/reviews/{reviewId}` | Delete review |
+| PUT | `/users/products/{productId}/reviews/{reviewId}` | Update review |
+
+### Artisan Profile
+
+Public artisan storefront and seller profile management.
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/public/artisans` | List artisans |
+| GET | `/public/artisans/{userId}` | Get artisan profile |
+| GET | `/public/artisans/{userId}/products` | Get artisan products |
+| PUT | `/users/artisan-profile` | Update my artisan profile |
+| POST | `/users/artisan-profile/picture` | Upload profile picture |
+
+### Wishlist
+
+User wishlist management.
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/users/wishlist` | Get my wishlist |
+| GET | `/users/wishlist/check/{productId}` | Check if product is in wishlist |
+| DELETE | `/users/wishlist/products/{productId}` | Remove from wishlist |
+| POST | `/users/wishlist/products/{productId}` | Add to wishlist |
+
+### Cart
+
+Shopping cart management.
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/carts` | Get all carts |
+| PUT | `/carts/products/{productId}/quantity/{operation}` | Update product quantity in cart |
+| POST | `/carts/products/{productId}/quantity/{quantity}` | Add product to cart |
+| DELETE | `/carts/{cartId}/product/{productId}` | Remove product from cart |
+| GET | `/users/cart` | Get user cart |
+
+### Address
+
+Shipping address management.
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/addresses` | Get all addresses |
+| POST | `/addresses` | Create address |
+| DELETE | `/addresses/{addressId}` | Delete address |
+| GET | `/addresses/{addressId}` | Get address by ID |
+| PUT | `/addresses/{addressId}` | Update address |
+| GET | `/users/addresses` | Get user addresses |
+
+### Coupon
+
+Discount coupon management (admin) and application (user).
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/admin/coupons` | Get all coupons |
 | POST | `/admin/coupons` | Create coupon |
-| PUT | `/admin/orders/{id}/status` | Update order status |
-| GET | `/admin/reports/daily` | Daily sales report |
-| GET | `/admin/reports/monthly` | Monthly sales report |
-| GET | `/admin/reports/yearly` | Yearly sales report |
-| GET | `/admin/badges/pending` | List pending badge requests |
-| POST | `/admin/badges/{id}/approve` | Approve DOB badge |
-| POST | `/admin/badges/{id}/reject` | Reject DOB badge |
+| DELETE | `/admin/coupons/{couponId}` | Delete coupon |
+| GET | `/admin/coupons/{couponId}` | Get coupon by ID |
+| PUT | `/admin/coupons/{couponId}` | Update coupon |
+| PATCH | `/admin/coupons/{couponId}/toggle` | Toggle coupon active status |
+| POST | `/users/coupons/apply` | Apply coupon |
+
+### Order
+
+Order placement and history.
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/users/orders` | Get my orders |
+| POST | `/users/orders/payments/{paymentMethod}` | Place an order |
+
+### Order Status
+
+Order status tracking and updates.
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| PUT | `/admin/orders/{orderId}/status` | Update order status |
+| GET | `/users/orders/{orderId}/status` | Get order status history |
+
+### Payment
+
+Midtrans payment integration (Snap, status polling, webhook).
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | `/admin/payments/reconcile` | Reconcile pending Midtrans payments (Admin only) |
+| POST | `/public/payments/midtrans/notification` | Midtrans payment notification webhook |
+| POST | `/users/donations/{donationId}/midtrans/charge` | Charge donation via Midtrans Snap |
+| GET | `/users/donations/{donationId}/midtrans/status` | Get Midtrans transaction status for a donation |
+| POST | `/users/orders/{orderId}/midtrans/charge` | Charge order via Midtrans Snap |
+| GET | `/users/orders/{orderId}/midtrans/status` | Get Midtrans transaction status |
+
+### Payment Proof
+
+Manual bank transfer proof upload and admin verification.
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/admin/payments/proofs` | List all payment proofs |
+| GET | `/admin/payments/proofs/pending` | List pending payment proofs |
+| POST | `/admin/payments/proofs/{proofId}/approve` | Approve payment proof |
+| POST | `/admin/payments/proofs/{proofId}/reject` | Reject payment proof |
+| GET | `/users/orders/{orderId}/proof` | Get proof for my order |
+| POST | `/users/orders/{orderId}/proof` | Upload payment proof |
+
+### Custom Order
+
+Personalized batik custom order requests.
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/admin/custom-orders` | Get all custom orders |
+| GET | `/admin/custom-orders/{customOrderId}` | Get custom order by ID (admin) |
+| GET | `/admin/custom-orders/{customOrderId}/history` | Get custom order status history (admin) |
+| PUT | `/admin/custom-orders/{customOrderId}/quote` | Quote custom order |
+| PUT | `/admin/custom-orders/{customOrderId}/reject` | Reject custom order |
+| PUT | `/admin/custom-orders/{customOrderId}/status` | Update custom order status |
+| GET | `/users/custom-orders` | Get my custom orders |
+| POST | `/users/custom-orders` | Create custom order |
+| GET | `/users/custom-orders/{customOrderId}` | Get custom order by ID (customer) |
+| PUT | `/users/custom-orders/{customOrderId}` | Update custom order |
+| PUT | `/users/custom-orders/{customOrderId}/accept` | Accept quote |
+| PUT | `/users/custom-orders/{customOrderId}/cancel` | Cancel custom order |
+| GET | `/users/custom-orders/{customOrderId}/history` | Get custom order status history |
+
+### Flash Sale
+
+Flash sale management.
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | `/admin/flash-sales` | Create flash sale |
+| DELETE | `/admin/flash-sales/{flashSaleId}` | Delete flash sale |
+| GET | `/public/flash-sales` | Get active flash sales |
+
+### Donation Wishlist
+
+Public donation wishlists for assistive devices.
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/public/donation-wishlists` | Get all donation wishlists |
+| GET | `/public/donation-wishlists/{wishlistId}` | Get donation wishlist by ID |
+| GET | `/public/donation-wishlists/{wishlistId}/donations` | Get donations for a wishlist |
+| GET | `/users/donation-wishlists` | Get my donation wishlists |
+| POST | `/users/donation-wishlists` | Create donation wishlist |
+| DELETE | `/users/donation-wishlists/{wishlistId}` | Delete donation wishlist |
+| PUT | `/users/donation-wishlists/{wishlistId}` | Update donation wishlist |
+| PUT | `/users/donation-wishlists/{wishlistId}/close` | Close wishlist |
+| POST | `/users/donation-wishlists/{wishlistId}/donate` | Donate to a wishlist |
+| GET | `/users/donations` | Get my donations |
+
+### History & Recommendations
+
+Search history, recently viewed products, and accessibility-based recommendations.
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/public/products/{productId}/recommendations` | Similar product recommendations |
+| DELETE | `/users/history` | Clear my history |
+| GET | `/users/history/products` | Get recently viewed products |
+| POST | `/users/history/products/{productId}/view` | Record a product view |
+| GET | `/users/history/search` | Get my search history |
+| POST | `/users/history/search` | Record a search |
+
+### Message
+
+Messaging between users.
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/users/messages` | Get all conversations |
+| POST | `/users/messages` | Send message |
+| GET | `/users/messages/conversation` | Get conversation |
+| GET | `/users/messages/unread-count` | Get unread message count |
+| PUT | `/users/messages/{messageId}/read` | Mark message as read |
+
+### Notification
+
+User notifications management.
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/users/notifications` | Get notifications |
+| PUT | `/users/notifications/read-all` | Mark all notifications as read |
+| GET | `/users/notifications/unread-count` | Get unread notification count |
+| DELETE | `/users/notifications/{notificationId}` | Delete notification |
+| PUT | `/users/notifications/{notificationId}/read` | Mark notification as read |
+
+### Blog
+
+Educational content and social campaign stories about batik and disability empowerment.
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/admin/blog-posts` | Get all blog posts (admin) |
+| POST | `/admin/blog-posts` | Create blog post |
+| DELETE | `/admin/blog-posts/{postId}` | Delete blog post (admin) |
+| GET | `/admin/blog-posts/{postId}` | Get blog post by ID (admin) |
+| PUT | `/admin/blog-posts/{postId}` | Update blog post (admin) |
+| PUT | `/admin/blog-posts/{postId}/publish` | Publish blog post (admin) |
+| PUT | `/admin/blog-posts/{postId}/unpublish` | Unpublish blog post (admin) |
+| GET | `/public/blog-categories` | List blog categories |
+| GET | `/public/blog-posts` | List published posts |
+| GET | `/public/blog-posts/{slug}` | Get published post by slug |
+
+### Admin Badge
+
+Admin manages Disability-Owned Business (DOB) badge verification.
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/admin/badges/pending` | List pending badge verifications |
+| POST | `/admin/badges/{userId}/approve` | Approve DOB badge for a user |
+| POST | `/admin/badges/{userId}/reject` | Reject/remove DOB badge for a user |
+| POST | `/users/badges/request` | Register as DOB (seller) — request badge |
+
+### Dashboard
+
+Admin dashboard statistics.
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/admin/dashboard` | Get dashboard stats |
+
+### Sales Report
+
+Sales reporting and analytics (Admin only).
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/admin/reports/daily` | Get daily sales report |
+| GET | `/admin/reports/monthly` | Get monthly sales report |
+| GET | `/admin/reports/yearly` | Get yearly sales report |
 
 ---
 

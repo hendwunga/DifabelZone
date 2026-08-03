@@ -14,6 +14,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.modelmapper.ModelMapper;
+import org.springframework.cache.CacheManager;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -31,6 +32,7 @@ class FlashSaleServiceTest {
     @Mock private FlashSaleRepository flashSaleRepository;
     @Mock private ProductRepository productRepository;
     @Mock private ModelMapper modelMapper;
+    @Mock private CacheManager cacheManager;
 
     @InjectMocks
     private FlashSaleServiceImpl flashSaleService;

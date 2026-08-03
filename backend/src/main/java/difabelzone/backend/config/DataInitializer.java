@@ -4,12 +4,14 @@ import difabelzone.backend.entity.AccessibilityAttribute;
 import difabelzone.backend.entity.AppRole;
 import difabelzone.backend.entity.Category;
 import difabelzone.backend.entity.DonationWishlist;
+import difabelzone.backend.entity.Product;
 import difabelzone.backend.entity.Role;
 import difabelzone.backend.entity.User;
 import difabelzone.backend.repository.AccessibilityAttributeRepository;
 import difabelzone.backend.repository.CategoryRepository;
 import difabelzone.backend.repository.DonationRepository;
 import difabelzone.backend.repository.DonationWishlistRepository;
+import difabelzone.backend.repository.ProductRepository;
 import difabelzone.backend.repository.RoleRepository;
 import difabelzone.backend.repository.UserRepository;
 import org.springframework.boot.CommandLineRunner;
@@ -20,6 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 @Component
 public class DataInitializer implements CommandLineRunner {
@@ -31,6 +34,7 @@ public class DataInitializer implements CommandLineRunner {
     private final AccessibilityAttributeRepository accessibilityAttributeRepository;
     private final DonationWishlistRepository donationWishlistRepository;
     private final DonationRepository donationRepository;
+    private final ProductRepository productRepository;
 
     public DataInitializer(RoleRepository roleRepository,
                            UserRepository userRepository,
@@ -38,7 +42,8 @@ public class DataInitializer implements CommandLineRunner {
                            CategoryRepository categoryRepository,
                            AccessibilityAttributeRepository accessibilityAttributeRepository,
                            DonationWishlistRepository donationWishlistRepository,
-                           DonationRepository donationRepository) {
+                           DonationRepository donationRepository,
+                           ProductRepository productRepository) {
         this.roleRepository = roleRepository;
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
@@ -46,6 +51,7 @@ public class DataInitializer implements CommandLineRunner {
         this.accessibilityAttributeRepository = accessibilityAttributeRepository;
         this.donationWishlistRepository = donationWishlistRepository;
         this.donationRepository = donationRepository;
+        this.productRepository = productRepository;
     }
 
     @Override
@@ -67,11 +73,13 @@ public class DataInitializer implements CommandLineRunner {
         if (!userRepository.existsByUserName("user1")) {
             User user1 = new User("user1", "user1@example.com", passwordEncoder.encode("password1"));
             user1.setRoles(userRoles);
+            user1.setEmailVerified(true);
             userRepository.save(user1);
         } else {
             userRepository.findByUserName("user1").ifPresent(user -> {
-                if (!user.getRoles().equals(userRoles)) {
+                if (!user.getRoles().equals(userRoles) || !Boolean.TRUE.equals(user.getEmailVerified())) {
                     user.setRoles(userRoles);
+                    user.setEmailVerified(true);
                     userRepository.save(user);
                 }
             });
@@ -83,11 +91,23 @@ public class DataInitializer implements CommandLineRunner {
             seller1.setIsDisabilityOwned(true);
             seller1.setDisabilityDescription("Wheelchair user since 2019, runs an accessible clothing brand");
             seller1.setBadgeVerifiedAt(java.time.LocalDateTime.now());
+            seller1.setEmailVerified(true);
+            seller1.setStoreName("Batik Difabel Nusantara");
+            seller1.setBio("Pengrajin batik tulis asal Cirebon. Setiap helai kain dibuat dengan hati oleh tangan-tangan kreatif penyandang disabilitas. Kami percaya keterbatasan bukan penghalang untuk berkarya.");
+            seller1.setLocation("Cirebon, Jawa Barat");
+            seller1.setProfilePicture(null);
             userRepository.save(seller1);
         } else {
             userRepository.findByUserName("seller1").ifPresent(seller -> {
-                if (!seller.getRoles().equals(sellerRoles)) {
+                if (!seller.getRoles().equals(sellerRoles) || !Boolean.TRUE.equals(seller.getEmailVerified())) {
                     seller.setRoles(sellerRoles);
+                    seller.setEmailVerified(true);
+                    userRepository.save(seller);
+                }
+                if (seller.getStoreName() == null) {
+                    seller.setStoreName("Batik Difabel Nusantara");
+                    seller.setBio("Pengrajin batik tulis asal Cirebon. Setiap helai kain dibuat dengan hati oleh tangan-tangan kreatif penyandang disabilitas. Kami percaya keterbatasan bukan penghalang untuk berkarya.");
+                    seller.setLocation("Cirebon, Jawa Barat");
                     userRepository.save(seller);
                 }
             });
@@ -96,11 +116,13 @@ public class DataInitializer implements CommandLineRunner {
         if (!userRepository.existsByUserName("admin")) {
             User admin = new User("admin", "admin@example.com", passwordEncoder.encode("adminPass"));
             admin.setRoles(adminRoles);
+            admin.setEmailVerified(true);
             userRepository.save(admin);
         } else {
             userRepository.findByUserName("admin").ifPresent(admin -> {
-                if (!admin.getRoles().equals(adminRoles)) {
+                if (!admin.getRoles().equals(adminRoles) || !Boolean.TRUE.equals(admin.getEmailVerified())) {
                     admin.setRoles(adminRoles);
+                    admin.setEmailVerified(true);
                     userRepository.save(admin);
                 }
             });
@@ -109,6 +131,7 @@ public class DataInitializer implements CommandLineRunner {
         seedCategories();
         seedAccessibilityAttributes();
         seedDonationWishlists();
+        seedProducts();
     }
 
     private void seedAccessibilityAttributes() {
@@ -177,5 +200,50 @@ public class DataInitializer implements CommandLineRunner {
                 categoryRepository.save(category);
             }
         }
+    }
+
+    private void seedProducts() {
+        if (productRepository.count() > 0) return;
+
+        Category fashion = categoryRepository.findByCategoryName("Fashion");
+        Category homeLiving = categoryRepository.findByCategoryName("Home & Living");
+        if (fashion == null || homeLiving == null) return;
+
+        userRepository.findByUserName("seller1").ifPresent(seller -> {
+            List<Product> products = List.of(
+                    buildProduct("Batik Tulis Mega Mendung", fashion, 350000, 50000, 25, seller,
+                            List.of("Wheelchair Accessible", "Large Print")),
+                    buildProduct("Kemeja Batik Cap Kontemporer", fashion, 250000, 25000, 30, seller,
+                            List.of("Easy Grip")),
+                    buildProduct("Syal Batik Sutra", fashion, 150000, 15000, 40, seller,
+                            List.of("Braille Packaging")),
+                    buildProduct("Sarung Batik Pekalongan", fashion, 275000, 0, 20, seller,
+                            List.of("Wheelchair Accessible")),
+                    buildProduct("Batik Ecoprint Alami", fashion, 400000, 40000, 15, seller,
+                            List.of("Sign Language Video")),
+                    buildProduct("Taplak Meja Batik", homeLiving, 120000, 12000, 10, seller,
+                            List.of("Easy Grip", "Large Print"))
+            );
+            productRepository.saveAll(products);
+        });
+    }
+
+    private Product buildProduct(String name, Category category, int price, int discount, int quantity,
+                                 User seller, List<String> attributeNames) {
+        Product product = new Product();
+        product.setProductName(name);
+        product.setDescription(name + " — batik berkualitas dari pengrajin difabel, dengan kemasan yang ramah aksesibilitas.");
+        product.setImage("default.png");
+        product.setQuantity(quantity);
+        product.setPrice(BigDecimal.valueOf(price));
+        product.setDiscount(BigDecimal.valueOf(discount));
+        product.setSpecialPrice(BigDecimal.valueOf(price - discount));
+        product.setCategory(category);
+        product.setUser(seller);
+        product.setAccessibilityAttributes(attributeNames.stream()
+                .map(n -> accessibilityAttributeRepository.findByName(n).orElse(null))
+                .filter(java.util.Objects::nonNull)
+                .collect(Collectors.toSet()));
+        return product;
     }
 }

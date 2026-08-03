@@ -1,5 +1,6 @@
 package difabelzone.backend.controller;
 
+import difabelzone.backend.dto.response.ProductDTO;
 import difabelzone.backend.service.WishlistService;
 import difabelzone.backend.util.AuthUtil;
 import org.springframework.http.HttpStatus;
@@ -24,12 +25,12 @@ public class WishlistController {
           this.authUtil = authUtil;
      }
 
-     @Operation(summary = "Get my wishlist", description = "Get product IDs in the authenticated user's wishlist")
+     @Operation(summary = "Get my wishlist", description = "Get full product details in the authenticated user's wishlist")
      @GetMapping("/users/wishlist")
-     public ResponseEntity<List<Long>> getMyWishlist() {
+     public ResponseEntity<List<ProductDTO>> getMyWishlist() {
           Long userId = authUtil.loggedInUserId();
-          List<Long> productIds = wishlistService.getWishlistProductIds(userId);
-          return new ResponseEntity<>(productIds, HttpStatus.OK);
+          List<ProductDTO> products = wishlistService.getWishlistProducts(userId);
+          return new ResponseEntity<>(products, HttpStatus.OK);
      }
 
      @Operation(summary = "Add to wishlist")

@@ -15,4 +15,6 @@ public interface DonationRepository extends JpaRepository<Donation, Long> {
 
     @Query("SELECT COALESCE(SUM(d.amount), 0) FROM Donation d WHERE d.wishlist.wishlistId = :wishlistId")
     BigDecimal sumAmountByWishlistId(Long wishlistId);
+
+    List<Donation> findByPgStatusAndConfirmed(String pgStatus, boolean confirmed);
 }

@@ -13,8 +13,11 @@ import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.stream.Collectors;
 import difabelzone.backend.service.ReviewService;
 
 @Service
@@ -128,5 +131,34 @@ public class ReviewServiceImpl implements ReviewService {
            if (scores.isEmpty()) return 0.0;
            double avg = scores.stream().mapToInt(Integer::intValue).average().orElse(0.0);
            return Math.round(avg * 10.0) / 10.0;
+      }
+
+      @Override
+      public Map<Long, Double> getAverageAccessibilityScores(Collection<Long> productIds) {
+           if (productIds == null || productIds.isEmpty()) {
+                return Map.of();
+           }
+           return reviewRepository.findAverageAccessibilityScores(productIds).stream()
+                   .collect(Collectors.toMap(
+                           ReviewRepository.AccessibilityScoreProjection::getProductId,
+                           p -> roundToOneDecimal(p.getScore())));
+      }
+
+      @Override
+      public Map<Long, Double> getAverageRatings(Collection<Long> productIds) {
+           if (productIds == null || productIds.isEmpty()) {
+                return Map.of();
+           }
+           return reviewRepository.findAverageRatings(productIds).stream()
+                   .collect(Collectors.toMap(
+                           ReviewRepository.RatingProjection::getProductId,
+                           p -> roundToOneDecimal(p.getRating())));
+      }
+
+      private Double roundToOneDecimal(Double value) {
+           if (value == null) {
+                return 0.0;
+           }
+           return Math.round(value * 10.0) / 10.0;
       }
 }

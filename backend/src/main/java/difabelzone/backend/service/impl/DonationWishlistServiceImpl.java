@@ -12,8 +12,6 @@ import difabelzone.backend.repository.DonationRepository;
 import difabelzone.backend.repository.DonationWishlistRepository;
 import difabelzone.backend.repository.UserRepository;
 import difabelzone.backend.service.DonationWishlistService;
-import difabelzone.backend.service.NotificationService;
-import difabelzone.backend.service.EmailService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -31,19 +29,13 @@ public class DonationWishlistServiceImpl implements DonationWishlistService {
     private final DonationWishlistRepository wishlistRepository;
     private final DonationRepository donationRepository;
     private final UserRepository userRepository;
-    private final NotificationService notificationService;
-    private final EmailService emailService;
 
     public DonationWishlistServiceImpl(DonationWishlistRepository wishlistRepository,
                                        DonationRepository donationRepository,
-                                       UserRepository userRepository,
-                                       NotificationService notificationService,
-                                       EmailService emailService) {
+                                       UserRepository userRepository) {
         this.wishlistRepository = wishlistRepository;
         this.donationRepository = donationRepository;
         this.userRepository = userRepository;
-        this.notificationService = notificationService;
-        this.emailService = emailService;
     }
 
     @Override
@@ -158,34 +150,12 @@ public class DonationWishlistServiceImpl implements DonationWishlistService {
         donation.setDonor(donor);
         donation.setAmount(request.amount());
         donation.setMessage(request.message());
+        donation.setPgName("MIDTRANS");
+        donation.setPgStatus("PENDING");
 
         Donation saved = donationRepository.save(donation);
 
-        BigDecimal newTotal = wishlist.getCollectedAmount().add(request.amount());
-        wishlist.setCollectedAmount(newTotal);
-
-        if (newTotal.compareTo(wishlist.getTargetAmount()) >= 0) {
-            wishlist.setStatus(DonationWishlist.WishlistStatus.FUNDED);
-        }
-
-        wishlistRepository.save(wishlist);
-
-        notificationService.sendNotification(wishlist.getUser(),
-                "You received a donation of Rp" + request.amount() + " for \"" + wishlist.getTitle() + "\" from " + donor.getUserName(),
-                Notification.NotificationType.SYSTEM);
-
-        emailService.sendDonationThankYou(donor.getEmail(), donor.getUserName(),
-                wishlist.getTitle(), request.amount());
-
-        return new DonationDTO(
-                saved.getDonationId(),
-                wishlistId,
-                donorId,
-                donor.getUserName(),
-                request.amount(),
-                request.message(),
-                saved.getDonatedAt()
-        );
+        return toDonationDTO(saved, wishlistId);
     }
 
     @Override
@@ -198,15 +168,8 @@ public class DonationWishlistServiceImpl implements DonationWishlistService {
         List<Donation> pageContent = start < all.size() ? all.subList(start, end) : List.of();
 
         List<DonationDTO> content = pageContent.stream()
-                .map(d -> new DonationDTO(
-                        d.getDonationId(),
-                        wishlistId,
-                        d.getDonor().getUserId(),
-                        d.getDonor().getUserName(),
-                        d.getAmount(),
-                        d.getMessage(),
-                        d.getDonatedAt()
-                )).toList();
+                .map(d -> toDonationDTO(d, wishlistId))
+                .toList();
 
         int totalPages = (int) Math.ceil((double) all.size() / size);
         return new PagedResponse<>(content, page, size, all.size(), totalPages, page >= totalPages - 1);
@@ -215,15 +178,8 @@ public class DonationWishlistServiceImpl implements DonationWishlistService {
     @Override
     public List<DonationDTO> getUserDonations(Long donorId) {
         return donationRepository.findByDonorUserIdOrderByDonatedAtDesc(donorId).stream()
-                .map(d -> new DonationDTO(
-                        d.getDonationId(),
-                        d.getWishlist().getWishlistId(),
-                        donorId,
-                        d.getDonor().getUserName(),
-                        d.getAmount(),
-                        d.getMessage(),
-                        d.getDonatedAt()
-                )).toList();
+                .map(d -> toDonationDTO(d, d.getWishlist().getWishlistId()))
+                .toList();
     }
 
     @Override
@@ -238,6 +194,19 @@ public class DonationWishlistServiceImpl implements DonationWishlistService {
 
         wishlist.setStatus(DonationWishlist.WishlistStatus.CLOSED);
         wishlistRepository.save(wishlist);
+    }
+
+    private DonationDTO toDonationDTO(Donation d, Long wishlistId) {
+        return new DonationDTO(
+                d.getDonationId(),
+                wishlistId,
+                d.getDonor().getUserId(),
+                d.getDonor().getUserName(),
+                d.getAmount(),
+                d.getMessage(),
+                d.getDonatedAt(),
+                d.getPgStatus()
+        );
     }
 
     private DonationWishlistDTO toDTO(DonationWishlist w) {
