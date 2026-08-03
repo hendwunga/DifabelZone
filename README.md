@@ -96,6 +96,8 @@ DifabelZone is a full-featured e-commerce REST API built with Spring Boot 3.4 + 
 
 ## Architecture
 
+<img src="docs/diagrams/architecture.svg" alt="DifabelZone architecture" />
+
 > Diagram di bawah dibuat dengan **Mermaid.js** (di-render langsung oleh GitHub). Garis putus-putus = komponen **planned** (belum ada di kode).
 
 ### 1. Arsitektur & Alur Request (Overview)
@@ -267,10 +269,6 @@ Catatan arsitektur (sesuai kode saat ini):
 ## Entity Relationship
 
 <img src="docs/diagrams/er-diagram.svg" alt="DifabelZone ERD" />
-
-Skema fisik lengkap (28 tabel + 3 join table). **PK** = primary key, **FK** = foreign key, **UQ** = unique.
-
-> Sumber diagram: `docs/diagrams/er-diagram.excalidraw` (bisa diedit ulang di [Excalidraw](https://excalidraw.com/)).
 
 Catatan:
 
