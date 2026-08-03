@@ -96,67 +96,40 @@ DifabelZone is a full-featured e-commerce REST API built with Spring Boot 3.4 + 
 
 ## Architecture
 
-```
-┌─────────────────────────────────────────────────────────────────────┐
-│                         Client (curl / Swagger / App)              │
-└──────────────────────────┬──────────────────────────────────────────┘
-                           │ HTTP/HTTPS
-                           ▼
-┌──────────────────────────────────────────────────────────────────────┐
-│                     Spring Security Filter Chain                    │
-│  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────────────┐   │
-│  │ CORS     │→→→ AuthToken │→→→ RateLimit │→→→ Exception      │   │
-│  │ Filter   │    │ Filter   │    │ Intercept │    │ Translation   │   │
-│  └──────────┘  └──────────┘  └──────────┘  └──────────────────┘   │
-└──────────────────────────────────┬───────────────────────────────────┘
-                                   ▼
-┌──────────────────────────────────────────────────────────────────────┐
-│   Context Path: /api/v1                                             │
-│                                                                     │
-│  ┌────────────┐  ┌──────────┐  ┌──────────┐  ┌──────────────────┐ │
-│  │ Controllers │  │ Services │  │Repository│  │    External      │ │
-│  │ (REST)      │→→→│ (Business│→→→│  (JPA)   │→→→│    Services     │ │
-│  │ 19 classes  │  │  Logic)  │  │          │  │  (SendGrid,etc) │ │
-│  └────────────┘  └──────────┘  └──────────┘  └──────────────────┘ │
-└──────────────────────────────────┬───────────────────────────────────┘
-                                   ▼
-        ┌────────────────────┬──────────────┬────────────────────┐
-        ▼                    ▼              ▼                    ▼
-┌──────────────┐   ┌──────────────┐   ┌────────┐   ┌──────────────┐
-│  PostgreSQL  │   │    Redis     │   │  H2    │   │  Filesystem  │
-│  (docker)    │   │   (cache)     │   │ (dev)  │   │  (images/)   │
-└──────────────┘   └──────────────┘   └────────┘   └──────────────┘
-```
+<img src="docs/diagrams/architecture.svg" alt="DifabelZone architecture" />
+
+Request flow: Client → Spring Security filter chain (CORS → JWT → rate limiting → exception translation) → context path `/api/v1` → Controllers → Services → Repositories, with external integrations (SendGrid, Midtrans, reCAPTCHA) and the data store selected by the active profile.
+
+> Sumber diagram: `docs/diagrams/architecture.excalidraw` (bisa diedit ulang di [Excalidraw](https://excalidraw.com/)).
 
 ### Layer Description
 
 | Layer | Responsibility |
 |-------|---------------|
-| **Controllers** | HTTP request handling, validation, response formatting (19 controllers) |
+| **Controllers** | HTTP request handling, validation, response formatting (27 controllers) |
 | **Services** | Business logic, transaction management, external service calls |
-| **Repositories** | Database access via Spring Data JPA (22 repositories) |
+| **Repositories** | Database access via Spring Data JPA (28 repositories) |
 | **Config** | Security, caching, WebSocket, CORs, rate limiting, OpenAPI |
 | **DTOs** | Request/response data transfer objects with `@Schema` annotations (35+ DTOs) |
-| **Entities** | JPA entity classes mapped to PostgreSQL tables (22 entities) |
+| **Entities** | JPA entity classes mapped to PostgreSQL tables (28 entities + 3 join tables) |
 
 ---
 
 ## Entity Relationship
 
-```
-User (1)───(N) Address                 User (1)───(N) Order
-User (1)───(N) Cart ──(N) CartItem     Order (1)───(N) OrderItem
-User (1)───(1) Cart                    Order (1)───(N) OrderStatusHistory
-User (1)───(N) Review                  Order (1)───(1) Payment
-User (1)───(N) Wishlist                Order (N)───(1) Coupon
-User (1)───(N) Message (sender)
-User (1)───(N) Notification            Product (1)───(N) ProductImage
-User (1)───(N) DonationWishlist        Product (1)───(N) Review
-User (1)───(N) Donation                Product (1)───(1) FlashSale
-User (M)───(M) Role                    Product (N)───(1) Category
-                                       Product (M)───(M) AccessibilityAttribute
-User (1)───(N) RefreshToken
-```
+<img src="docs/diagrams/er-diagram.svg" alt="DifabelZone ERD" />
+
+Skema fisik lengkap (28 tabel + 3 join table). **PK** = primary key, **FK** = foreign key, **UQ** = unique.
+
+> Sumber diagram: `docs/diagrams/er-diagram.excalidraw` (bisa diedit ulang di [Excalidraw](https://excalidraw.com/)).
+
+Catatan:
+
+- `orders` **tidak punya FK ke `users`** — order terhubung ke pemiliknya lewat kolom `email` (garis putus-putus).
+- `orders.coupon_code` mengacu `coupons.code` berdasarkan nilai, bukan FK (garis putus-putus).
+- `product_accessibility_attributes`, `wishlist_items`, dan `user_role` adalah join table relasi many-to-many.
+- `payments` berelasi `1 : 1` dengan `orders` (FK `orders.payment_id`).
+- `orders` terhubung ke `payments` dan `payment_proofs` masing-masing `1 : 1`.
 
 ---
 
@@ -297,7 +270,7 @@ http://localhost:8088/api/v1/swagger-ui/index.html
 
 The Swagger UI provides interactive API exploration with:
 
-- All 19 controllers documented with `@Tag` and `@Operation` annotations
+- All 27 controllers documented with `@Tag` and `@Operation` annotations
 - 35+ DTOs with `@Schema` descriptions and examples
 - Request/response schemas
 - JWT Bearer token support (click **Authorize** button)
@@ -337,13 +310,13 @@ DifabelZone/
 │   │   │   ├── SwaggerConfig.java   # OpenAPI/SpringDoc config
 │   │   │   ├── WebSocketConfig.java # WebSocket + ObjectMapper
 │   │   │   └── RateLimitInterceptor.java
-│   │   ├── controller/              # 19 REST controllers
+│   │   ├── controller/              # 27 REST controllers
 │   │   ├── dto/
 │   │   │   ├── request/             # Login, signup, order, etc.
 │   │   │   └── response/            # ProductDTO, CartDTO, etc.
-│   │   ├── entity/                  # 22 JPA entities
+│   │   ├── entity/                  # 28 JPA entities + 3 join tables
 │   │   ├── exception/               # Global exception handler
-│   │   ├── repository/              # 22 Spring Data repositories
+│   │   ├── repository/              # 28 Spring Data repositories
 │   │   └── service/
 │   │       ├── impl/                # Service implementations
 │   │       └── interface/           # Service interfaces
@@ -353,7 +326,7 @@ DifabelZone/
 │   │   ├── application-dev.yml      # Local PostgreSQL settings
 │   │   ├── application-docker.yml   # Docker PostgreSQL + Redis
 │   │   └── db/migration/            # 8 Flyway migrations
-│   ├── src/test/                    # 106 unit/integration tests
+│   ├── src/test/                    # 237 unit/integration tests
 │   └── Dockerfile                   # Multi-stage Docker build
 ├── docker-compose.dev.yml           # Dev Docker (hot-reload)
 ├── docker-compose.local.yml         # Local production-like
@@ -770,7 +743,7 @@ Sales reporting and analytics (Admin only).
 ```bash
 cd backend
 
-# Run all tests (106 tests)
+# Run all tests (237 tests)
 ./mvnw test
 
 # Run specific test class
