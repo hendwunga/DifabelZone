@@ -8,6 +8,11 @@ import difabelzone.backend.dto.response.FlashSaleDTO;
 import difabelzone.backend.repository.FlashSaleRepository;
 import difabelzone.backend.repository.ProductRepository;
 import org.modelmapper.ModelMapper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.cache.CacheManager;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -17,17 +22,23 @@ import difabelzone.backend.service.FlashSaleService;
 @Service
 public class FlashSaleServiceImpl implements FlashSaleService {
 
+    private static final Logger log = LoggerFactory.getLogger(FlashSaleServiceImpl.class);
+
      private final FlashSaleRepository flashSaleRepository;
      private final ProductRepository productRepository;
      private final ModelMapper modelMapper;
+     private final CacheManager cacheManager;
 
-     public FlashSaleServiceImpl(FlashSaleRepository flashSaleRepository, ProductRepository productRepository, ModelMapper modelMapper) {
+     public FlashSaleServiceImpl(FlashSaleRepository flashSaleRepository, ProductRepository productRepository,
+                                 ModelMapper modelMapper, CacheManager cacheManager) {
           this.flashSaleRepository = flashSaleRepository;
           this.productRepository = productRepository;
           this.modelMapper = modelMapper;
+          this.cacheManager = cacheManager;
      }
 
      @Override
+     @CacheEvict(value = {"products", "productById"}, allEntries = true)
      public FlashSaleDTO createFlashSale(FlashSaleDTO flashSaleDTO) {
            Product product = productRepository.findById(flashSaleDTO.productId())
                    .orElseThrow(() -> new ResourceNotFoundException("Product", "productId", flashSaleDTO.productId()));
@@ -86,9 +97,27 @@ public class FlashSaleServiceImpl implements FlashSaleService {
      }
 
      @Override
+     @CacheEvict(value = {"products", "productById"}, allEntries = true)
      public void deleteFlashSale(Long flashSaleId) {
           FlashSale flashSale = flashSaleRepository.findById(flashSaleId)
                   .orElseThrow(() -> new ResourceNotFoundException("FlashSale", "flashSaleId", flashSaleId));
           flashSaleRepository.delete(flashSale);
+     }
+
+     @Scheduled(fixedRate = 60000)
+     public void evictProductCaches() {
+          try {
+               evictCache("products");
+               evictCache("productById");
+          } catch (Exception e) {
+               log.warn("Failed to evict product caches for flash sale refresh", e);
+          }
+     }
+
+     private void evictCache(String name) {
+          org.springframework.cache.Cache cache = cacheManager.getCache(name);
+          if (cache != null) {
+               cache.clear();
+          }
      }
 }

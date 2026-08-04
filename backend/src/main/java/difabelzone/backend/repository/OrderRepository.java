@@ -1,6 +1,7 @@
 package difabelzone.backend.repository;
 
 import difabelzone.backend.entity.Order;
+import difabelzone.backend.entity.OrderStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -28,4 +29,6 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
      BigDecimal calculateTotalRevenue();
 
      List<Order> findTop5ByOrderByOrderIdDesc();
+
+     List<Order> findByPaymentPgStatusAndOrderStatus(String pgStatus, OrderStatus orderStatus);
 }

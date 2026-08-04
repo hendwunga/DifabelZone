@@ -15,5 +15,7 @@ public record OrderRequestDTO(
     @Schema(description = "Payment gateway status", example = "succeeded")
     String pgStatus,
     @Schema(description = "Payment gateway response message", example = "Payment successful")
-    String pgResponseMessage
+    String pgResponseMessage,
+    @Schema(description = "Coupon code to apply, if any", example = "DISABEL10")
+    String couponCode
 ) {}

@@ -8,6 +8,7 @@ import difabelzone.backend.dto.response.OrderDTO;
 import difabelzone.backend.dto.response.OrderItemDTO;
 import difabelzone.backend.dto.response.PagedResponse;
 import difabelzone.backend.dto.response.PaymentDTO;
+import difabelzone.backend.dto.response.ProductDTO;
 import difabelzone.backend.repository.*;
 import difabelzone.backend.repository.UserRepository;
 import jakarta.transaction.Transactional;
@@ -19,6 +20,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -26,6 +28,7 @@ import difabelzone.backend.service.OrderService;
 import difabelzone.backend.service.CartService;
 import difabelzone.backend.service.NotificationService;
 import difabelzone.backend.service.EmailService;
+import difabelzone.backend.service.CouponService;
 
 @Service
 public class OrderServiceImpl implements OrderService {
@@ -35,14 +38,16 @@ public class OrderServiceImpl implements OrderService {
      private final OrderItemRepository orderItemRepository;
      private final OrderRepository orderRepository;
      private final PaymentRepository paymentRepository;
-     private final CartService cartService;
-     private final ModelMapper modelMapper;
-     private final ProductRepository productRepository;
-      private final NotificationService notificationService;
-      private final UserRepository userRepository;
-      private final EmailService emailService;
+       private final CartService cartService;
+       private final ModelMapper modelMapper;
+       private final ProductRepository productRepository;
+        private final NotificationService notificationService;
+        private final UserRepository userRepository;
+        private final EmailService emailService;
+        private final CouponService couponService;
+        private final FlashSalePriceResolver flashSalePriceResolver;
 
-      public OrderServiceImpl(CartRepository cartRepository, AddressRepository addressRepository, OrderItemRepository orderItemRepository, OrderRepository orderRepository, PaymentRepository paymentRepository, CartService cartService, ModelMapper modelMapper, ProductRepository productRepository, NotificationService notificationService, UserRepository userRepository, EmailService emailService) {
+       public OrderServiceImpl(CartRepository cartRepository, AddressRepository addressRepository, OrderItemRepository orderItemRepository, OrderRepository orderRepository, PaymentRepository paymentRepository, CartService cartService, ModelMapper modelMapper, ProductRepository productRepository, NotificationService notificationService, UserRepository userRepository, EmailService emailService, CouponService couponService, FlashSalePriceResolver flashSalePriceResolver) {
           this.cartRepository = cartRepository;
           this.addressRepository = addressRepository;
           this.orderItemRepository = orderItemRepository;
@@ -54,11 +59,13 @@ public class OrderServiceImpl implements OrderService {
            this.notificationService = notificationService;
            this.userRepository = userRepository;
            this.emailService = emailService;
+           this.couponService = couponService;
+           this.flashSalePriceResolver = flashSalePriceResolver;
       }
 
      @Transactional
      @Override
-     public OrderDTO placeOrder(String emailId, Long addressId, String paymentMethod, String pgName, String pgPaymentId, String pgStatus, String pgResponseMessage) {
+     public OrderDTO placeOrder(String emailId, Long addressId, String paymentMethod, String pgName, String pgPaymentId, String pgStatus, String pgResponseMessage, String couponCode) {
           Cart cart = cartRepository.findCartByEmail(emailId);
           if (cart == null) {
                throw new ResourceNotFoundException("Cart", "email", emailId);
@@ -67,11 +74,36 @@ public class OrderServiceImpl implements OrderService {
           Address address = addressRepository.findById(addressId)
                   .orElseThrow(() -> new ResourceNotFoundException("Address", "addressId", addressId));
 
+          List<CartItem> cartItems = cart.getCartItems();
+          if (cartItems.isEmpty()) {
+               throw new APIException("Cart is empty");
+          }
+
+          BigDecimal cartTotal = cartItems.stream()
+                  .map(item -> flashSalePriceResolver.effectivePrice(item.getProduct())
+                          .multiply(BigDecimal.valueOf(item.getQuantity())))
+                  .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+          BigDecimal totalAmount = cartTotal;
+          BigDecimal couponDiscount = null;
+          String appliedCouponCode = null;
+          if (couponCode != null && !couponCode.isBlank()) {
+               difabelzone.backend.dto.response.CouponAppliedDTO applied = couponService.applyCoupon(
+                       new difabelzone.backend.dto.request.ApplyCouponDTO(couponCode, cartTotal.doubleValue()));
+               couponDiscount = applied.discountAmount();
+               appliedCouponCode = applied.couponCode();
+               totalAmount = applied.finalTotal();
+          }
+
           Order order = new Order();
           order.setEmail(emailId);
           order.setOrderDate(LocalDate.now());
-          order.setTotalAmount(cart.getTotalPrice());
-          order.setOrderStatus(OrderStatus.ORDER_ACCEPTED);
+          order.setTotalAmount(totalAmount);
+          order.setCouponCode(appliedCouponCode);
+          order.setCouponDiscount(couponDiscount);
+          order.setOrderStatus(isPendingPaymentMethod(paymentMethod)
+                  ? OrderStatus.PENDING_PAYMENT
+                  : OrderStatus.ORDER_ACCEPTED);
           order.setAddress(address);
 
           Payment payment = new Payment(paymentMethod, pgPaymentId, pgStatus, pgResponseMessage, pgName);
@@ -80,11 +112,6 @@ public class OrderServiceImpl implements OrderService {
           order.setPayment(payment);
 
           Order savedOrder = orderRepository.save(order);
-
-          List<CartItem> cartItems = cart.getCartItems();
-          if (cartItems.isEmpty()) {
-               throw new APIException("Cart is empty");
-          }
 
           for (CartItem cartItem : cartItems) {
                Product product = cartItem.getProduct();
@@ -101,7 +128,7 @@ public class OrderServiceImpl implements OrderService {
                orderItem.setProduct(cartItem.getProduct());
                orderItem.setQuantity(cartItem.getQuantity());
                orderItem.setDiscount(cartItem.getDiscount());
-               orderItem.setOrderedProductPrice(cartItem.getProductPrice());
+               orderItem.setOrderedProductPrice(flashSalePriceResolver.effectivePrice(cartItem.getProduct()));
                orderItem.setOrder(savedOrder);
                orderItems.add(orderItem);
           }
@@ -116,9 +143,9 @@ public class OrderServiceImpl implements OrderService {
           }).toList();
           productRepository.saveAll(updatedProducts);
 
-           List<OrderItemDTO> orderItemDTOS = orderItems.stream()
-                   .map(item -> modelMapper.map(item, OrderItemDTO.class))
-                   .toList();
+            List<OrderItemDTO> orderItemDTOS = orderItems.stream()
+                    .map(this::toOrderItemDTO)
+                    .toList();
            OrderDTO orderDTO = new OrderDTO(
                    savedOrder.getOrderId(),
                    savedOrder.getEmail(),
@@ -126,6 +153,8 @@ public class OrderServiceImpl implements OrderService {
                    savedOrder.getOrderDate(),
                    modelMapper.map(savedOrder.getPayment(), PaymentDTO.class),
                    savedOrder.getTotalAmount(),
+                   savedOrder.getCouponCode(),
+                   savedOrder.getCouponDiscount(),
                    savedOrder.getOrderStatus(),
                    addressId
            );
@@ -146,7 +175,7 @@ public class OrderServiceImpl implements OrderService {
            List<Order> orders = orderRepository.findByEmailWithItems(emailId);
            return orders.stream().map(order -> {
                 List<OrderItemDTO> items = order.getOrderItems().stream()
-                        .map(item -> modelMapper.map(item, OrderItemDTO.class))
+                        .map(this::toOrderItemDTO)
                         .toList();
                 return new OrderDTO(
                         order.getOrderId(),
@@ -155,6 +184,8 @@ public class OrderServiceImpl implements OrderService {
                         order.getOrderDate(),
                         modelMapper.map(order.getPayment(), PaymentDTO.class),
                         order.getTotalAmount(),
+                        order.getCouponCode(),
+                        order.getCouponDiscount(),
                         order.getOrderStatus(),
                         order.getAddress() != null ? order.getAddress().getAddressId() : null
                 );
@@ -167,7 +198,7 @@ public class OrderServiceImpl implements OrderService {
            Page<Order> orderPage = orderRepository.findByEmailPaginated(emailId, pageable);
            List<OrderDTO> content = orderPage.getContent().stream().map(order -> {
                 List<OrderItemDTO> items = order.getOrderItems().stream()
-                        .map(item -> modelMapper.map(item, OrderItemDTO.class))
+                        .map(this::toOrderItemDTO)
                         .toList();
                 return new OrderDTO(
                         order.getOrderId(),
@@ -176,11 +207,36 @@ public class OrderServiceImpl implements OrderService {
                         order.getOrderDate(),
                         modelMapper.map(order.getPayment(), PaymentDTO.class),
                         order.getTotalAmount(),
+                        order.getCouponCode(),
+                        order.getCouponDiscount(),
                         order.getOrderStatus(),
                         order.getAddress() != null ? order.getAddress().getAddressId() : null
                 );
            }).toList();
            return new PagedResponse<>(content, orderPage.getNumber(), orderPage.getSize(),
                    orderPage.getTotalElements(), orderPage.getTotalPages(), orderPage.isLast());
+      }
+
+      private OrderItemDTO toOrderItemDTO(OrderItem item) {
+           ProductDTO productDTO = modelMapper.map(item.getProduct(), ProductDTO.class);
+           return new OrderItemDTO(
+                   item.getOrderItemId(),
+                   productDTO,
+                   item.getQuantity(),
+                   item.getDiscount(),
+                   item.getOrderedProductPrice()
+           );
+      }
+
+      private boolean isPendingPaymentMethod(String paymentMethod) {
+           if (paymentMethod == null) {
+                return false;
+           }
+           return "MIDTRANS".equalsIgnoreCase(paymentMethod)
+                   || "SNAP".equalsIgnoreCase(paymentMethod)
+                   || "BANK_TRANSFER".equalsIgnoreCase(paymentMethod)
+                   || "MANUAL".equalsIgnoreCase(paymentMethod)
+                   || "TRANSFER".equalsIgnoreCase(paymentMethod)
+                   || "VIRTUAL_ACCOUNT".equalsIgnoreCase(paymentMethod);
       }
  }

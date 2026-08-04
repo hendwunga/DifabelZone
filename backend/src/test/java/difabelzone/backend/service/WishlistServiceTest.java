@@ -1,5 +1,6 @@
 package difabelzone.backend.service;
 
+import difabelzone.backend.dto.response.ProductDTO;
 import difabelzone.backend.entity.Product;
 import difabelzone.backend.entity.User;
 import difabelzone.backend.entity.Wishlist;
@@ -13,6 +14,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.modelmapper.ModelMapper;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -20,6 +23,7 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -28,9 +32,16 @@ class WishlistServiceTest {
     @Mock private WishlistRepository wishlistRepository;
     @Mock private UserRepository userRepository;
     @Mock private ProductRepository productRepository;
+    @Mock private ModelMapper modelMapper;
+    @Mock private ReviewService reviewService;
 
     @InjectMocks
     private WishlistServiceImpl wishlistService;
+
+    @org.junit.jupiter.api.BeforeEach
+    void setUp() {
+        ReflectionTestUtils.setField(wishlistService, "imageBaseUrl", "http://localhost:8088/images");
+    }
 
     @Test
     void getWishlistProductIds_returnsIds() {
@@ -45,6 +56,34 @@ class WishlistServiceTest {
         List<Long> ids = wishlistService.getWishlistProductIds(userId);
 
         assertThat(ids).containsExactly(10L, 20L);
+    }
+
+    @Test
+    void getWishlistProducts_returnsFullDetails() {
+        Long userId = 1L;
+        Product p1 = new Product();
+        p1.setProductId(10L);
+        p1.setProductName("Batik Tulis");
+        p1.setImage("default.png");
+        Wishlist wishlist = new Wishlist();
+        wishlist.setProducts(new ArrayList<>(List.of(p1)));
+
+        when(wishlistRepository.findByUserUserId(userId)).thenReturn(Optional.of(wishlist));
+        when(modelMapper.map(any(Product.class), eq(ProductDTO.class))).thenAnswer(inv -> {
+            ProductDTO dto = new ProductDTO();
+            dto.setProductId(10L);
+            dto.setProductName("Batik Tulis");
+            return dto;
+        });
+        when(reviewService.getAverageAccessibilityScore(10L)).thenReturn(4.5);
+        when(reviewService.getAverageRating(10L)).thenReturn(4.0);
+
+        List<ProductDTO> result = wishlistService.getWishlistProducts(userId);
+
+        assertThat(result).hasSize(1);
+        assertThat(result.get(0).getProductName()).isEqualTo("Batik Tulis");
+        assertThat(result.get(0).getAverageAccessibilityScore()).isEqualTo(4.5);
+        assertThat(result.get(0).getAverageRating()).isEqualTo(4.0);
     }
 
     @Test

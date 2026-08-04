@@ -14,7 +14,7 @@ public interface ProductService {
 
      ProductDTO addProduct(Long categoryId, ProductDTO productDTO);
 
-      ProductResponse getAllProducts(Integer pageNumber, Integer pageSize, String sortBy, String sortOrder, String keyword, String category, Double minPrice, Double maxPrice, Boolean inStock, List<String> accessibility, Double minAccessibilityScore);
+      ProductResponse getAllProducts(Integer pageNumber, Integer pageSize, String sortBy, String sortOrder, String keyword, String category, Long categoryId, Long sellerId, Double minPrice, Double maxPrice, Boolean inStock, List<String> accessibility, String accessibilityMatch, Double minAccessibilityScore);
 
      ProductResponse searchProductByCategory(Long categoryId, Integer pageNumber, Integer pageSize, String sortBy, String sortOrder);
 

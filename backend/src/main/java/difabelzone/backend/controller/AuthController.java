@@ -16,6 +16,7 @@ import difabelzone.backend.config.security.UserDetailsImpl;
 import difabelzone.backend.entity.RefreshToken;
 import difabelzone.backend.exception.ErrorResponse;
 import difabelzone.backend.service.CaptchaService;
+import difabelzone.backend.service.OtpVerificationService;
 import difabelzone.backend.service.RefreshTokenService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpHeaders;
@@ -23,6 +24,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
@@ -48,11 +50,13 @@ public class AuthController {
       private final RefreshTokenService refreshTokenService;
       private final FailedLoginTracker failedLoginTracker;
       private final CaptchaService captchaService;
+      private final OtpVerificationService otpVerificationService;
 
       public AuthController(JwtUtils jwtUtils, AuthenticationManager authenticationManager,
                             UserRepository userRepository, RoleRepository roleRepository,
                             PasswordEncoder encoder, RefreshTokenService refreshTokenService,
-                            FailedLoginTracker failedLoginTracker, CaptchaService captchaService) {
+                            FailedLoginTracker failedLoginTracker, CaptchaService captchaService,
+                            OtpVerificationService otpVerificationService) {
             this.jwtUtils = jwtUtils;
             this.authenticationManager = authenticationManager;
             this.userRepository = userRepository;
@@ -61,6 +65,7 @@ public class AuthController {
             this.refreshTokenService = refreshTokenService;
             this.failedLoginTracker = failedLoginTracker;
             this.captchaService = captchaService;
+            this.otpVerificationService = otpVerificationService;
       }
 
       @Operation(summary = "User login", description = "Authenticate with username and password. Returns JWT in HttpOnly cookie.")
@@ -83,6 +88,14 @@ public class AuthController {
             try {
                  authentication = authenticationManager
                          .authenticate(new UsernamePasswordAuthenticationToken(loginRequest.username(), loginRequest.password()));
+            } catch (DisabledException exception) {
+                 return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                         .body(new ErrorResponse(
+                                 HttpStatus.FORBIDDEN.value(),
+                                 "Email Not Verified",
+                                 "Please verify your email address first. Check your inbox for the OTP or request a new one.",
+                                 "/api/v1/auth/signin",
+                                 java.time.LocalDateTime.now().toString()));
             } catch (AuthenticationException exception) {
                 failedLoginTracker.recordFailed(loginRequest.username());
                  return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
@@ -167,9 +180,13 @@ public class AuthController {
           }
 
           user.setRoles(roles);
+          user.setEmailVerified(false);
           userRepository.save(user);
 
-          return ResponseEntity.ok(new MessageResponse("User registered successfully!"));
+          otpVerificationService.sendOtp(user.getEmail());
+
+          return ResponseEntity.ok(new MessageResponse(
+                  "User registered successfully! Please verify your email with the OTP sent to your inbox."));
      }
 
      @Operation(summary = "Get current authenticated username")

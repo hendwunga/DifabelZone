@@ -41,4 +41,25 @@ public class Donation {
 
     @CreationTimestamp
     private LocalDateTime donatedAt;
+
+    @Column(length = 50)
+    private String pgName;
+
+    @Column(length = 50)
+    private String pgStatus = "PENDING";
+
+    @Column(length = 500)
+    private String pgSnapToken;
+
+    @Column(length = 500)
+    private String pgRedirectUrl;
+
+    @Column(length = 100)
+    private String pgPaymentId;
+
+    @Column(length = 500)
+    private String pgResponseMessage;
+
+    @Column(nullable = false)
+    private boolean confirmed = false;
 }

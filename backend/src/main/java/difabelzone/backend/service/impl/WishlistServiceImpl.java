@@ -1,17 +1,21 @@
 package difabelzone.backend.service.impl;
 
 import difabelzone.backend.exception.ResourceNotFoundException;
+import difabelzone.backend.dto.response.AccessibilityAttributeDTO;
+import difabelzone.backend.dto.response.ProductDTO;
 import difabelzone.backend.entity.Product;
 import difabelzone.backend.entity.User;
 import difabelzone.backend.entity.Wishlist;
 import difabelzone.backend.repository.ProductRepository;
 import difabelzone.backend.repository.UserRepository;
 import difabelzone.backend.repository.WishlistRepository;
-import org.springframework.beans.factory.annotation.Autowired;
+import difabelzone.backend.service.ReviewService;
+import difabelzone.backend.service.WishlistService;
+import org.modelmapper.ModelMapper;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-import difabelzone.backend.service.WishlistService;
 
 @Service
 public class WishlistServiceImpl implements WishlistService {
@@ -19,11 +23,20 @@ public class WishlistServiceImpl implements WishlistService {
      private final WishlistRepository wishlistRepository;
      private final UserRepository userRepository;
      private final ProductRepository productRepository;
+     private final ModelMapper modelMapper;
+     private final ReviewService reviewService;
 
-     public WishlistServiceImpl(WishlistRepository wishlistRepository, UserRepository userRepository, ProductRepository productRepository) {
+     @Value("${spring.application.image.base.url}")
+     private String imageBaseUrl;
+
+     public WishlistServiceImpl(WishlistRepository wishlistRepository, UserRepository userRepository,
+                                ProductRepository productRepository, ModelMapper modelMapper,
+                                ReviewService reviewService) {
           this.wishlistRepository = wishlistRepository;
           this.userRepository = userRepository;
           this.productRepository = productRepository;
+          this.modelMapper = modelMapper;
+          this.reviewService = reviewService;
      }
 
      @Override
@@ -31,6 +44,15 @@ public class WishlistServiceImpl implements WishlistService {
           return wishlistRepository.findByUserUserId(userId)
                   .map(wishlist -> wishlist.getProducts().stream()
                           .map(Product::getProductId)
+                          .toList())
+                  .orElse(List.of());
+     }
+
+     @Override
+     public List<ProductDTO> getWishlistProducts(Long userId) {
+          return wishlistRepository.findByUserUserId(userId)
+                  .map(wishlist -> wishlist.getProducts().stream()
+                          .map(this::toProductDTO)
                           .toList())
                   .orElse(List.of());
      }
@@ -71,5 +93,25 @@ public class WishlistServiceImpl implements WishlistService {
                   .map(wishlist -> wishlist.getProducts().stream()
                           .anyMatch(p -> p.getProductId().equals(productId)))
                   .orElse(false);
+     }
+
+     private ProductDTO toProductDTO(Product product) {
+          ProductDTO dto = modelMapper.map(product, ProductDTO.class);
+          String imageName = product.getImage();
+          dto.setImage(imageBaseUrl.endsWith("/") ? imageBaseUrl + imageName : imageBaseUrl + "/" + imageName);
+          dto.setAccessibilityAttributes(
+                  product.getAccessibilityAttributes().stream()
+                          .map(attr -> modelMapper.map(attr, AccessibilityAttributeDTO.class))
+                          .toList()
+          );
+          dto.setAverageAccessibilityScore(reviewService.getAverageAccessibilityScore(product.getProductId()));
+          dto.setAverageRating(reviewService.getAverageRating(product.getProductId()));
+          if (product.getUser() != null) {
+               dto.setSellerId(product.getUser().getUserId());
+               dto.setSellerName(product.getUser().getUserName());
+               dto.setSellerIsDisabilityOwned(product.getUser().getIsDisabilityOwned());
+               dto.setSellerDisabilityDescription(product.getUser().getDisabilityDescription());
+          }
+          return dto;
      }
 }

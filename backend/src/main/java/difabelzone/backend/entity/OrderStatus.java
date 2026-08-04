@@ -1,6 +1,7 @@
 package difabelzone.backend.entity;
 
 public enum OrderStatus {
+     PENDING_PAYMENT("Pending Payment"),
      ORDER_ACCEPTED("Order Accepted"),
      PROCESSING("Processing"),
      SHIPPED("Shipped"),

@@ -3,7 +3,9 @@ package difabelzone.backend.controller;
 import difabelzone.backend.config.AppConstants;
 import difabelzone.backend.dto.response.ProductDTO;
 import difabelzone.backend.dto.response.ProductResponse;
+import difabelzone.backend.service.HistoryService;
 import difabelzone.backend.service.ProductService;
+import difabelzone.backend.util.AuthUtil;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -21,9 +23,13 @@ import java.util.List;
 public class ProductController {
 
      private final ProductService productService;
+     private final HistoryService historyService;
+     private final AuthUtil authUtil;
 
-     public ProductController(ProductService productService) {
+     public ProductController(ProductService productService, HistoryService historyService, AuthUtil authUtil) {
           this.productService = productService;
+          this.historyService = historyService;
+          this.authUtil = authUtil;
      }
 
      @Operation(summary = "Create product", description = "Add a new product to a category (Admin only)")
@@ -38,6 +44,9 @@ public class ProductController {
      @GetMapping("/public/products/{productId}")
      public ResponseEntity<ProductDTO> getProductById(@PathVariable Long productId) {
           ProductDTO productDTO = productService.getProductById(productId);
+          if (authUtil.loggedInEmail() != null) {
+               historyService.recordProductView(authUtil.loggedInEmail(), productId);
+          }
           return new ResponseEntity<>(productDTO, HttpStatus.OK);
      }
 
@@ -46,6 +55,8 @@ public class ProductController {
      public ResponseEntity<ProductResponse> getAllProducts(
              @RequestParam(name = "keyword", required = false) String keyword,
              @RequestParam(name = "category", required = false) String category,
+             @RequestParam(name = "categoryId", required = false) Long categoryId,
+             @RequestParam(name = "sellerId", required = false) Long sellerId,
              @RequestParam(name = "pageNumber", defaultValue = AppConstants.PAGE_NUMBER, required = false) Integer pageNumber,
              @RequestParam(name = "pageSize", defaultValue = AppConstants.PAGE_SIZE, required = false) Integer pageSize,
              @RequestParam(name = "sortBy", defaultValue = AppConstants.SORT_PRODUCTS_BY, required = false) String sortBy,
@@ -54,9 +65,10 @@ public class ProductController {
              @RequestParam(name = "maxPrice", required = false) Double maxPrice,
               @RequestParam(name = "inStock", required = false) Boolean inStock,
                @RequestParam(name = "accessibility", required = false) List<String> accessibility,
+               @RequestParam(name = "accessibilityMatch", defaultValue = "any", required = false) String accessibilityMatch,
                @RequestParam(name = "minAccessibilityScore", required = false) Double minAccessibilityScore
       ){
-            ProductResponse productResponse = productService.getAllProducts(pageNumber, pageSize, sortBy, sortOrder, keyword, category, minPrice, maxPrice, inStock, accessibility, minAccessibilityScore);
+            ProductResponse productResponse = productService.getAllProducts(pageNumber, pageSize, sortBy, sortOrder, keyword, category, categoryId, sellerId, minPrice, maxPrice, inStock, accessibility, accessibilityMatch, minAccessibilityScore);
            return new ResponseEntity<>(productResponse,HttpStatus.OK);
      }
 
@@ -80,6 +92,9 @@ public class ProductController {
                                                                  @RequestParam(name = "sortBy", defaultValue = AppConstants.SORT_PRODUCTS_BY, required = false) String sortBy,
                                                                  @RequestParam(name = "sortOrder", defaultValue = AppConstants.SORT_DIR, required = false) String sortOrder){
           ProductResponse productResponse = productService.searchProductByKeyword(keyword, pageNumber, pageSize, sortBy, sortOrder);
+          if (authUtil.loggedInEmail() != null) {
+               historyService.recordSearch(authUtil.loggedInEmail(), keyword);
+          }
           return new ResponseEntity<>(productResponse, HttpStatus.FOUND);
      }
 

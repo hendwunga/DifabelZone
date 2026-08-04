@@ -9,6 +9,7 @@ import difabelzone.backend.repository.CartItemRepository;
 import difabelzone.backend.repository.CartRepository;
 import difabelzone.backend.repository.ProductRepository;
 import difabelzone.backend.service.impl.CartServiceImpl;
+import difabelzone.backend.service.impl.FlashSalePriceResolver;
 import difabelzone.backend.util.AuthUtil;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -42,6 +43,8 @@ class CartServiceTest {
     private CartItemRepository cartItemRepository;
     @Mock
     private ModelMapper modelMapper;
+    @Mock
+    private FlashSalePriceResolver flashSalePriceResolver;
 
     @InjectMocks
     private CartServiceImpl cartService;
@@ -86,6 +89,9 @@ class CartServiceTest {
         productDTO.setProductName("Test Product");
         productDTO.setQuantity(2);
         productDTO.setSpecialPrice(BigDecimal.valueOf(90));
+
+        lenient().when(flashSalePriceResolver.effectivePrice(any(Product.class)))
+                .thenReturn(BigDecimal.valueOf(90));
 
         cartDTO = new CartDTO();
         cartDTO.setCartId(1L);

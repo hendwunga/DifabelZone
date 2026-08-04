@@ -29,13 +29,15 @@ public class CartServiceImpl implements CartService {
      private final ProductRepository productRepository;
      private final CartItemRepository cartItemRepository;
      private final ModelMapper modelMapper;
+     private final FlashSalePriceResolver flashSalePriceResolver;
 
-     public CartServiceImpl(CartRepository cartRepository, AuthUtil authUtil, ProductRepository productRepository, CartItemRepository cartItemRepository, ModelMapper modelMapper) {
+     public CartServiceImpl(CartRepository cartRepository, AuthUtil authUtil, ProductRepository productRepository, CartItemRepository cartItemRepository, ModelMapper modelMapper, FlashSalePriceResolver flashSalePriceResolver) {
           this.cartRepository = cartRepository;
           this.authUtil = authUtil;
           this.productRepository = productRepository;
           this.cartItemRepository = cartItemRepository;
           this.modelMapper = modelMapper;
+          this.flashSalePriceResolver = flashSalePriceResolver;
      }
 
 
@@ -67,11 +69,11 @@ public class CartServiceImpl implements CartService {
           newCartItem.setCart(cart);
           newCartItem.setQuantity(quantity);
           newCartItem.setDiscount(product.getDiscount());
-          newCartItem.setProductPrice(product.getSpecialPrice());
+          newCartItem.setProductPrice(flashSalePriceResolver.effectivePrice(product));
 
           cartItemRepository.save(newCartItem);
 
-          cart.setTotalPrice(cart.getTotalPrice().add(product.getSpecialPrice().multiply(BigDecimal.valueOf(quantity))));
+          cart.setTotalPrice(cart.getTotalPrice().add(newCartItem.getProductPrice().multiply(BigDecimal.valueOf(quantity))));
 
           cartRepository.save(cart);
 
@@ -171,7 +173,7 @@ public class CartServiceImpl implements CartService {
           if (newQuantity == 0){
                deleteProductFromCart(cartId, productId);
           } else {
-               cartItem.setProductPrice(product.getSpecialPrice());
+               cartItem.setProductPrice(flashSalePriceResolver.effectivePrice(product));
                cartItem.setQuantity(cartItem.getQuantity() + quantity);
                cartItem.setDiscount(product.getDiscount());
                cart.setTotalPrice(cart.getTotalPrice().add(cartItem.getProductPrice().multiply(BigDecimal.valueOf(quantity))));
@@ -254,7 +256,7 @@ public class CartServiceImpl implements CartService {
           BigDecimal cartPrice = cart.getTotalPrice()
                   .subtract(cartItem.getProductPrice().multiply(BigDecimal.valueOf(cartItem.getQuantity())));
 
-          cartItem.setProductPrice(product.getSpecialPrice());
+          cartItem.setProductPrice(flashSalePriceResolver.effectivePrice(product));
 
           cart.setTotalPrice(cartPrice
                   .add(cartItem.getProductPrice().multiply(BigDecimal.valueOf(cartItem.getQuantity()))));

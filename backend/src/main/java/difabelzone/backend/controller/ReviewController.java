@@ -40,6 +40,13 @@ public class ReviewController {
           return new ResponseEntity<>(Map.of("averageRating", average), HttpStatus.OK);
      }
 
+     @Operation(summary = "Get average accessibility score", description = "Get average accessibility rating for a product (public)")
+     @GetMapping("/public/products/{productId}/reviews/accessibility-average")
+     public ResponseEntity<Map<String, Double>> getAverageAccessibilityScore(@PathVariable Long productId) {
+          Double average = reviewService.getAverageAccessibilityScore(productId);
+          return new ResponseEntity<>(Map.of("averageAccessibilityScore", average), HttpStatus.OK);
+     }
+
      @Operation(summary = "Create review", description = "Add a review for a product (authenticated user)")
      @PostMapping("/users/products/{productId}/reviews")
      public ResponseEntity<ReviewDTO> createReview(@PathVariable Long productId,

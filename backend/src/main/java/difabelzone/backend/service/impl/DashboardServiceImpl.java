@@ -21,17 +21,15 @@ public class DashboardServiceImpl implements DashboardService {
      private final CategoryRepository categoryRepository;
      private final OrderItemRepository orderItemRepository;
      private final NotificationRepository notificationRepository;
-     private final CouponRepository couponRepository;
      private final ModelMapper modelMapper;
 
-     public DashboardServiceImpl(UserRepository userRepository, ProductRepository productRepository, OrderRepository orderRepository, CategoryRepository categoryRepository, OrderItemRepository orderItemRepository, NotificationRepository notificationRepository, CouponRepository couponRepository, ModelMapper modelMapper) {
+     public DashboardServiceImpl(UserRepository userRepository, ProductRepository productRepository, OrderRepository orderRepository, CategoryRepository categoryRepository, OrderItemRepository orderItemRepository, NotificationRepository notificationRepository, ModelMapper modelMapper) {
           this.userRepository = userRepository;
           this.productRepository = productRepository;
           this.orderRepository = orderRepository;
           this.categoryRepository = categoryRepository;
           this.orderItemRepository = orderItemRepository;
           this.notificationRepository = notificationRepository;
-          this.couponRepository = couponRepository;
           this.modelMapper = modelMapper;
      }
 
@@ -54,6 +52,8 @@ public class DashboardServiceImpl implements DashboardService {
                         order.getOrderDate(),
                         modelMapper.map(order.getPayment(), PaymentDTO.class),
                         order.getTotalAmount(),
+                        order.getCouponCode(),
+                        order.getCouponDiscount(),
                         order.getOrderStatus(),
                         order.getAddress() != null ? order.getAddress().getAddressId() : null
                 );
@@ -68,28 +68,6 @@ public class DashboardServiceImpl implements DashboardService {
                    unread,
                    topProducts,
                    recentOrderDTOs
-           );
-      }
-
-      @Override
-      public CouponDTO createCoupon(CouponDTO couponDTO) {
-           Coupon coupon = new Coupon();
-           coupon.setCode(couponDTO.code());
-           coupon.setDiscountPercent(couponDTO.discountPercent());
-           coupon.setMaxDiscount(couponDTO.maxDiscount());
-           coupon.setMinPurchase(couponDTO.minPurchase());
-           coupon.setExpiresAt(java.time.LocalDate.parse(couponDTO.expiresAt()));
-           coupon.setActive(true);
-
-           Coupon savedCoupon = couponRepository.save(coupon);
-           return new CouponDTO(
-                   savedCoupon.getCouponId(),
-                   savedCoupon.getCode(),
-                   savedCoupon.getDiscountPercent(),
-                   savedCoupon.getMaxDiscount(),
-                   savedCoupon.getMinPurchase(),
-                   savedCoupon.getExpiresAt().toString(),
-                   savedCoupon.isActive()
            );
       }
 }

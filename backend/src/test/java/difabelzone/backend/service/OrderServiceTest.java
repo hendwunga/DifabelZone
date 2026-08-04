@@ -1,5 +1,7 @@
 package difabelzone.backend.service;
 
+import difabelzone.backend.dto.request.ApplyCouponDTO;
+import difabelzone.backend.dto.response.CouponAppliedDTO;
 import difabelzone.backend.dto.response.OrderDTO;
 import difabelzone.backend.dto.response.OrderItemDTO;
 import difabelzone.backend.dto.response.PaymentDTO;
@@ -8,10 +10,12 @@ import difabelzone.backend.entity.*;
 import difabelzone.backend.exception.APIException;
 import difabelzone.backend.exception.ResourceNotFoundException;
 import difabelzone.backend.repository.*;
+import difabelzone.backend.service.impl.FlashSalePriceResolver;
 import difabelzone.backend.service.impl.OrderServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -26,6 +30,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.lenient;
 
 @ExtendWith(MockitoExtension.class)
 class OrderServiceTest {
@@ -52,6 +57,10 @@ class OrderServiceTest {
     private UserRepository userRepository;
     @Mock
     private EmailService emailService;
+    @Mock
+    private CouponService couponService;
+    @Mock
+    private FlashSalePriceResolver flashSalePriceResolver;
 
     @InjectMocks
     private OrderServiceImpl orderService;
@@ -65,6 +74,7 @@ class OrderServiceTest {
     private Order order;
     private OrderItem orderItem;
     private PaymentDTO paymentDTO;
+    private ProductDTO productDTO;
     private OrderItemDTO orderItemDTO;
     private OrderDTO orderDTO;
 
@@ -100,6 +110,8 @@ class OrderServiceTest {
         cartItem.setProductPrice(BigDecimal.valueOf(90));
 
         cart.setCartItems(List.of(cartItem));
+        lenient().when(flashSalePriceResolver.effectivePrice(any(Product.class)))
+                .thenReturn(BigDecimal.valueOf(90));
 
         payment = new Payment("CREDIT_CARD", "pi_123", "succeeded", "Payment successful", "Stripe");
         payment.setPaymentId(1L);
@@ -123,9 +135,9 @@ class OrderServiceTest {
 
         order.setOrderItems(List.of(orderItem));
 
-        ProductDTO productDTO = new ProductDTO(1L, "Test Product", null, null, 2,
+        productDTO = new ProductDTO(1L, "Test Product", null, null, 2,
                 BigDecimal.valueOf(100), BigDecimal.valueOf(10), BigDecimal.valueOf(90), null, null,
-                null, null, null, null);
+                null, null, null, null, null, null);
 
         orderItemDTO = new OrderItemDTO(1L, productDTO, 2,
                 BigDecimal.valueOf(10), BigDecimal.valueOf(90));
@@ -135,6 +147,7 @@ class OrderServiceTest {
 
         orderDTO = new OrderDTO(1L, "test@example.com", List.of(orderItemDTO),
                 LocalDate.now(), paymentDTO, BigDecimal.valueOf(180),
+                null, null,
                 OrderStatus.ORDER_ACCEPTED, 1L);
     }
 
@@ -152,11 +165,11 @@ class OrderServiceTest {
         when(cartService.deleteProductFromCart(anyLong(), anyLong())).thenReturn("deleted");
         when(userRepository.findByEmail(emailId)).thenReturn(Optional.of(user));
         doNothing().when(notificationService).sendNotification(any(User.class), anyString(), any(Notification.NotificationType.class));
-        when(modelMapper.map(any(OrderItem.class), eq(OrderItemDTO.class))).thenReturn(orderItemDTO);
+        when(modelMapper.map(any(Product.class), eq(ProductDTO.class))).thenReturn(productDTO);
         when(modelMapper.map(any(Payment.class), eq(PaymentDTO.class))).thenReturn(paymentDTO);
 
         OrderDTO result = orderService.placeOrder(emailId, addressId, "CREDIT_CARD",
-                "Stripe", "pi_123", "succeeded", "Payment successful");
+                "Stripe", "pi_123", "succeeded", "Payment successful", null);
 
         assertThat(result).isNotNull();
         assertThat(result.orderId()).isEqualTo(1L);
@@ -173,14 +186,73 @@ class OrderServiceTest {
     }
 
     @Test
+    void placeOrder_appliesActiveFlashSalePrice() {
+        String emailId = "test@example.com";
+        when(flashSalePriceResolver.effectivePrice(product)).thenReturn(BigDecimal.valueOf(80));
+
+        when(cartRepository.findCartByEmail(emailId)).thenReturn(cart);
+        when(addressRepository.findById(1L)).thenReturn(Optional.of(address));
+        when(paymentRepository.save(any(Payment.class))).thenReturn(payment);
+        when(orderRepository.save(any(Order.class))).thenReturn(order);
+        when(orderItemRepository.saveAll(anyList())).thenReturn(List.of(orderItem));
+        when(productRepository.saveAll(anyList())).thenReturn(List.of(product));
+        when(cartService.deleteProductFromCart(anyLong(), anyLong())).thenReturn("deleted");
+        when(userRepository.findByEmail(emailId)).thenReturn(Optional.of(user));
+        doNothing().when(notificationService).sendNotification(any(User.class), anyString(), any(Notification.NotificationType.class));
+        when(modelMapper.map(any(Product.class), eq(ProductDTO.class))).thenReturn(productDTO);
+        when(modelMapper.map(any(Payment.class), eq(PaymentDTO.class))).thenReturn(paymentDTO);
+
+        orderService.placeOrder(emailId, 1L, "CREDIT_CARD", "Stripe", "pi_123",
+                "succeeded", "Payment successful", null);
+
+        ArgumentCaptor<Order> orderCaptor = ArgumentCaptor.forClass(Order.class);
+        verify(orderRepository).save(orderCaptor.capture());
+        assertThat(orderCaptor.getValue().getTotalAmount()).isEqualByComparingTo(BigDecimal.valueOf(160));
+        ArgumentCaptor<List<OrderItem>> itemsCaptor = ArgumentCaptor.forClass(List.class);
+        verify(orderItemRepository).saveAll(itemsCaptor.capture());
+        assertThat(itemsCaptor.getValue().get(0).getOrderedProductPrice())
+                .isEqualByComparingTo(BigDecimal.valueOf(80));
+    }
+
+    @Test
     void placeOrder_cartNotFound_throwsException() {
         String emailId = "test@example.com";
         when(cartRepository.findCartByEmail(emailId)).thenReturn(null);
 
         assertThatThrownBy(() -> orderService.placeOrder(emailId, 1L, "CREDIT_CARD",
-                "Stripe", "pi_123", "succeeded", "Payment successful"))
+                "Stripe", "pi_123", "succeeded", "Payment successful", null))
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessageContaining("Cart");
+    }
+
+    @Test
+    void placeOrder_withCoupon_appliesDiscountToOrder() {
+        String emailId = "test@example.com";
+
+        when(cartRepository.findCartByEmail(emailId)).thenReturn(cart);
+        when(addressRepository.findById(1L)).thenReturn(Optional.of(address));
+        when(couponService.applyCoupon(any(ApplyCouponDTO.class)))
+                .thenReturn(new CouponAppliedDTO("DISABEL10", 10.0, BigDecimal.valueOf(18), BigDecimal.valueOf(162)));
+        when(paymentRepository.save(any(Payment.class))).thenReturn(payment);
+        when(orderRepository.save(any(Order.class))).thenReturn(order);
+        when(orderItemRepository.saveAll(anyList())).thenReturn(List.of(orderItem));
+        when(productRepository.saveAll(anyList())).thenReturn(List.of(product));
+        when(cartService.deleteProductFromCart(anyLong(), anyLong())).thenReturn("deleted");
+        when(userRepository.findByEmail(emailId)).thenReturn(Optional.of(user));
+        doNothing().when(notificationService).sendNotification(any(User.class), anyString(), any(Notification.NotificationType.class));
+        when(modelMapper.map(any(Product.class), eq(ProductDTO.class))).thenReturn(productDTO);
+        when(modelMapper.map(any(Payment.class), eq(PaymentDTO.class))).thenReturn(paymentDTO);
+
+        orderService.placeOrder(emailId, 1L, "CREDIT_CARD", "Stripe", "pi_123",
+                "succeeded", "Payment successful", "disabel10");
+
+        ArgumentCaptor<Order> orderCaptor = ArgumentCaptor.forClass(Order.class);
+        verify(orderRepository, times(1)).save(orderCaptor.capture());
+        Order savedOrder = orderCaptor.getValue();
+        assertThat(savedOrder.getCouponCode()).isEqualTo("DISABEL10");
+        assertThat(savedOrder.getCouponDiscount()).isEqualByComparingTo(BigDecimal.valueOf(18));
+        assertThat(savedOrder.getTotalAmount()).isEqualByComparingTo(BigDecimal.valueOf(162));
+        verify(couponService, times(1)).applyCoupon(any(ApplyCouponDTO.class));
     }
 
     @Test
@@ -190,7 +262,7 @@ class OrderServiceTest {
         when(addressRepository.findById(anyLong())).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> orderService.placeOrder(emailId, 99L, "CREDIT_CARD",
-                "Stripe", "pi_123", "succeeded", "Payment successful"))
+                "Stripe", "pi_123", "succeeded", "Payment successful", null))
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessageContaining("Address");
     }
@@ -206,7 +278,7 @@ class OrderServiceTest {
         when(orderRepository.save(any(Order.class))).thenReturn(order);
 
         assertThatThrownBy(() -> orderService.placeOrder(emailId, 1L, "CREDIT_CARD",
-                "Stripe", "pi_123", "succeeded", "Payment successful"))
+                "Stripe", "pi_123", "succeeded", "Payment successful", null))
                 .isInstanceOf(APIException.class)
                 .hasMessageContaining("Insufficient stock");
     }
@@ -215,7 +287,7 @@ class OrderServiceTest {
     void getOrdersByUser_returnsOrderList() {
         String emailId = "test@example.com";
         when(orderRepository.findByEmailWithItems(emailId)).thenReturn(List.of(order));
-        when(modelMapper.map(any(OrderItem.class), eq(OrderItemDTO.class))).thenReturn(orderItemDTO);
+        when(modelMapper.map(any(Product.class), eq(ProductDTO.class))).thenReturn(productDTO);
         when(modelMapper.map(any(Payment.class), eq(PaymentDTO.class))).thenReturn(paymentDTO);
 
         List<OrderDTO> result = orderService.getOrdersByUser(emailId);

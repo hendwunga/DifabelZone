@@ -35,7 +35,8 @@ public class OrderController {
                    orderRequestDTO.pgName(),
                    orderRequestDTO.pgPaymentId(),
                    orderRequestDTO.pgStatus(),
-                   orderRequestDTO.pgResponseMessage()
+                   orderRequestDTO.pgResponseMessage(),
+                   orderRequestDTO.couponCode()
            );
           return new ResponseEntity<>(order, HttpStatus.CREATED);
      }

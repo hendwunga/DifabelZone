@@ -12,7 +12,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.modelmapper.ModelMapper;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -29,15 +28,12 @@ class NotificationServiceTest {
 
     @Mock
     private NotificationRepository notificationRepository;
-    @Mock
-    private ModelMapper modelMapper;
 
     @InjectMocks
     private NotificationServiceImpl notificationService;
 
     private User user;
     private Notification notification;
-    private NotificationDTO notificationDTO;
 
     @BeforeEach
     void setUp() {
@@ -52,20 +48,11 @@ class NotificationServiceTest {
         notification.setType(Notification.NotificationType.ORDER);
         notification.setRead(false);
         notification.setCreatedAt(LocalDateTime.now());
-
-        notificationDTO = new NotificationDTO(
-                1L,
-                "Test notification",
-                "ORDER",
-                false,
-                notification.getCreatedAt()
-        );
     }
 
     @Test
     void getUserNotifications_returnsList() {
         when(notificationRepository.findByUserUserIdOrderByCreatedAtDesc(1L)).thenReturn(List.of(notification));
-        when(modelMapper.map(notification, NotificationDTO.class)).thenReturn(notificationDTO);
 
         List<NotificationDTO> result = notificationService.getUserNotifications(1L);
 
