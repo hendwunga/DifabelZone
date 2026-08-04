@@ -32,56 +32,80 @@
     "description" : "User registration, login, and logout",
     "name" : "Authentication"
   }, {
-    "description" : "Manage product image gallery",
-    "name" : "Product Image"
-  }, {
-    "description" : "Product CRUD and search operations",
-    "name" : "Product"
+    "description" : "Email verification via 6-digit OTP",
+    "name" : "Email Verification"
   }, {
     "description" : "User profile management",
     "name" : "User Profile"
   }, {
-    "description" : "User notifications management",
-    "name" : "Notification"
+    "description" : "Product category management",
+    "name" : "Category"
   }, {
-    "description" : "User wishlist management",
-    "name" : "Wishlist"
+    "description" : "Product CRUD and search operations",
+    "name" : "Product"
   }, {
-    "description" : "Order placement and history",
-    "name" : "Order"
-  }, {
-    "description" : "Sales reporting and analytics (Admin only)",
-    "name" : "Sales Report"
-  }, {
-    "description" : "Shopping cart management",
-    "name" : "Cart"
-  }, {
-    "description" : "Public donation wishlists for assistive devices",
-    "name" : "Donation Wishlist"
+    "description" : "Manage product image gallery",
+    "name" : "Product Image"
   }, {
     "description" : "Product reviews and ratings",
     "name" : "Review"
   }, {
-    "description" : "Messaging between users",
-    "name" : "Message"
+    "description" : "Public artisan storefront and seller profile management",
+    "name" : "Artisan Profile"
   }, {
-    "description" : "Admin manages Disability-Owned Business (DOB) badge verification",
-    "name" : "Admin Badge"
+    "description" : "User wishlist management",
+    "name" : "Wishlist"
+  }, {
+    "description" : "Shopping cart management",
+    "name" : "Cart"
+  }, {
+    "description" : "Shipping address management",
+    "name" : "Address"
+  }, {
+    "description" : "Discount coupon management (admin) and application (user)",
+    "name" : "Coupon"
+  }, {
+    "description" : "Order placement and history",
+    "name" : "Order"
   }, {
     "description" : "Order status tracking and updates",
     "name" : "Order Status"
   }, {
-    "description" : "Admin dashboard stats and coupon management",
-    "name" : "Dashboard"
+    "description" : "Midtrans payment integration (Snap, status polling, webhook)",
+    "name" : "Payment"
+  }, {
+    "description" : "Manual bank transfer proof upload and admin verification",
+    "name" : "Payment Proof"
+  }, {
+    "description" : "Personalized batik custom order requests",
+    "name" : "Custom Order"
   }, {
     "description" : "Flash sale management",
     "name" : "Flash Sale"
   }, {
-    "description" : "Product category management",
-    "name" : "Category"
+    "description" : "Public donation wishlists for assistive devices",
+    "name" : "Donation Wishlist"
   }, {
-    "description" : "Shipping address management",
-    "name" : "Address"
+    "description" : "Search history, recently viewed products, and accessibility-based recommendations",
+    "name" : "History & Recommendations"
+  }, {
+    "description" : "Messaging between users",
+    "name" : "Message"
+  }, {
+    "description" : "User notifications management",
+    "name" : "Notification"
+  }, {
+    "description" : "Educational content and social campaign stories about batik and disability empowerment",
+    "name" : "Blog"
+  }, {
+    "description" : "Admin manages Disability-Owned Business (DOB) badge verification",
+    "name" : "Admin Badge"
+  }, {
+    "description" : "Admin dashboard statistics",
+    "name" : "Dashboard"
+  }, {
+    "description" : "Sales reporting and analytics (Admin only)",
+    "name" : "Sales Report"
   } ],
   "paths" : {
     "/addresses" : {
@@ -335,6 +359,253 @@
         "tags" : [ "Admin Badge" ]
       }
     },
+    "/admin/blog-posts" : {
+      "get" : {
+        "description" : "Include drafts, filter by status/category",
+        "operationId" : "getAllPosts",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 50
+          }
+        }, {
+          "in" : "query",
+          "name" : "sortBy",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "createdAt"
+          }
+        }, {
+          "in" : "query",
+          "name" : "sortOrder",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "desc"
+          }
+        }, {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "category",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PagedResponseBlogPostDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get all blog posts (admin)",
+        "tags" : [ "Blog" ]
+      },
+      "post" : {
+        "description" : "Create a draft post (admin)",
+        "operationId" : "createPost",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateBlogPostRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BlogPostDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Create blog post",
+        "tags" : [ "Blog" ]
+      }
+    },
+    "/admin/blog-posts/{postId}" : {
+      "delete" : {
+        "operationId" : "deletePost",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "postId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "object",
+                  "additionalProperties" : {
+                    "type" : "string"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Delete blog post (admin)",
+        "tags" : [ "Blog" ]
+      },
+      "get" : {
+        "operationId" : "getPostById",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "postId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BlogPostDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get blog post by ID (admin)",
+        "tags" : [ "Blog" ]
+      },
+      "put" : {
+        "operationId" : "updatePost",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "postId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateBlogPostRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BlogPostDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Update blog post (admin)",
+        "tags" : [ "Blog" ]
+      }
+    },
+    "/admin/blog-posts/{postId}/publish" : {
+      "put" : {
+        "operationId" : "publishPost",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "postId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BlogPostDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Publish blog post (admin)",
+        "tags" : [ "Blog" ]
+      }
+    },
+    "/admin/blog-posts/{postId}/unpublish" : {
+      "put" : {
+        "description" : "Move a published post back to draft",
+        "operationId" : "unpublishPost",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "postId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BlogPostDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Unpublish blog post (admin)",
+        "tags" : [ "Blog" ]
+      }
+    },
     "/admin/categories" : {
       "post" : {
         "description" : "Create a new category (Admin only)",
@@ -471,6 +742,27 @@
       }
     },
     "/admin/coupons" : {
+      "get" : {
+        "description" : "List all discount coupons (Admin only)",
+        "operationId" : "getAllCoupons",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/CouponDTO"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get all coupons",
+        "tags" : [ "Coupon" ]
+      },
       "post" : {
         "description" : "Create a new discount coupon (Admin only)",
         "operationId" : "createCoupon",
@@ -497,7 +789,357 @@
           }
         },
         "summary" : "Create coupon",
-        "tags" : [ "Dashboard" ]
+        "tags" : [ "Coupon" ]
+      }
+    },
+    "/admin/coupons/{couponId}" : {
+      "delete" : {
+        "description" : "Delete a coupon (Admin only)",
+        "operationId" : "deleteCoupon",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "couponId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "summary" : "Delete coupon",
+        "tags" : [ "Coupon" ]
+      },
+      "get" : {
+        "description" : "Get a single coupon by its ID (Admin only)",
+        "operationId" : "getCouponById",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "couponId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CouponDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get coupon by ID",
+        "tags" : [ "Coupon" ]
+      },
+      "put" : {
+        "description" : "Update coupon details (Admin only)",
+        "operationId" : "updateCoupon",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "couponId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CouponDTO"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CouponDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Update coupon",
+        "tags" : [ "Coupon" ]
+      }
+    },
+    "/admin/coupons/{couponId}/toggle" : {
+      "patch" : {
+        "description" : "Activate/deactivate a coupon (Admin only)",
+        "operationId" : "toggleCoupon",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "couponId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CouponDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Toggle coupon active status",
+        "tags" : [ "Coupon" ]
+      }
+    },
+    "/admin/custom-orders" : {
+      "get" : {
+        "description" : "Admin listing with status filter",
+        "operationId" : "getAllCustomOrders",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 50
+          }
+        }, {
+          "in" : "query",
+          "name" : "sortBy",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "createdAt"
+          }
+        }, {
+          "in" : "query",
+          "name" : "sortOrder",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "desc"
+          }
+        }, {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PagedResponseCustomOrderDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get all custom orders",
+        "tags" : [ "Custom Order" ]
+      }
+    },
+    "/admin/custom-orders/{customOrderId}" : {
+      "get" : {
+        "operationId" : "getCustomOrderById",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "customOrderId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CustomOrderDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get custom order by ID (admin)",
+        "tags" : [ "Custom Order" ]
+      }
+    },
+    "/admin/custom-orders/{customOrderId}/history" : {
+      "get" : {
+        "operationId" : "getStatusHistory",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "customOrderId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/CustomOrderStatusHistoryDTO"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get custom order status history (admin)",
+        "tags" : [ "Custom Order" ]
+      }
+    },
+    "/admin/custom-orders/{customOrderId}/quote" : {
+      "put" : {
+        "description" : "Set a price quote for a PENDING custom order (admin/artisan)",
+        "operationId" : "quoteCustomOrder",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "customOrderId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CustomOrderQuoteRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CustomOrderDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Quote custom order",
+        "tags" : [ "Custom Order" ]
+      }
+    },
+    "/admin/custom-orders/{customOrderId}/reject" : {
+      "put" : {
+        "description" : "Reject a PENDING custom order with a reason (admin/artisan)",
+        "operationId" : "rejectCustomOrder",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "customOrderId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "query",
+          "name" : "reason",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CustomOrderDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Reject custom order",
+        "tags" : [ "Custom Order" ]
+      }
+    },
+    "/admin/custom-orders/{customOrderId}/status" : {
+      "put" : {
+        "description" : "Advance status to IN_PRODUCTION or COMPLETED (admin/artisan)",
+        "operationId" : "updateCustomOrderStatus",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "customOrderId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CustomOrderStatusRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CustomOrderDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Update custom order status",
+        "tags" : [ "Custom Order" ]
       }
     },
     "/admin/dashboard" : {
@@ -623,6 +1265,176 @@
         },
         "summary" : "Update order status",
         "tags" : [ "Order Status" ]
+      }
+    },
+    "/admin/payments/proofs" : {
+      "get" : {
+        "description" : "Admin: list all submitted payment proofs",
+        "operationId" : "getAll",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 50
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PagedResponsePaymentProofDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "List all payment proofs",
+        "tags" : [ "Payment Proof" ]
+      }
+    },
+    "/admin/payments/proofs/pending" : {
+      "get" : {
+        "description" : "Admin: list proofs awaiting verification",
+        "operationId" : "getPending",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 50
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PagedResponsePaymentProofDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "List pending payment proofs",
+        "tags" : [ "Payment Proof" ]
+      }
+    },
+    "/admin/payments/proofs/{proofId}/approve" : {
+      "post" : {
+        "description" : "Admin: verify and approve a transfer proof",
+        "operationId" : "approve",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "proofId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "query",
+          "name" : "reviewNote",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PaymentProofDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Approve payment proof",
+        "tags" : [ "Payment Proof" ]
+      }
+    },
+    "/admin/payments/proofs/{proofId}/reject" : {
+      "post" : {
+        "description" : "Admin: reject a transfer proof (order stays pending so the user can retry)",
+        "operationId" : "reject",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "proofId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "query",
+          "name" : "reviewNote",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PaymentProofDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Reject payment proof",
+        "tags" : [ "Payment Proof" ]
+      }
+    },
+    "/admin/payments/reconcile" : {
+      "post" : {
+        "description" : "Query Midtrans for all PENDING orders and donations and apply their real status, so stuck payments are resolved without relying only on the webhook (Admin only)",
+        "operationId" : "reconcile",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MidtransReconciliationDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Reconcile pending Midtrans payments",
+        "tags" : [ "Payment" ]
       }
     },
     "/admin/products/images/{imageId}" : {
@@ -925,6 +1737,36 @@
         "tags" : [ "Authentication" ]
       }
     },
+    "/auth/send-otp" : {
+      "post" : {
+        "description" : "Send a 6-digit verification code to the email",
+        "operationId" : "sendOtp",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SendOtpRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MessageResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Send/resend verification OTP",
+        "tags" : [ "Email Verification" ]
+      }
+    },
     "/auth/signin" : {
       "post" : {
         "description" : "Authenticate with username and password. Returns JWT in HttpOnly cookie.",
@@ -1031,6 +1873,36 @@
         },
         "summary" : "Get current authenticated username",
         "tags" : [ "Authentication" ]
+      }
+    },
+    "/auth/verify-otp" : {
+      "post" : {
+        "description" : "Verify the email address with the 6-digit code received",
+        "operationId" : "verifyOtp",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VerifyOtpRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MessageResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Verify email with OTP",
+        "tags" : [ "Email Verification" ]
       }
     },
     "/carts" : {
@@ -1228,6 +2100,233 @@
         },
         "summary" : "Download OpenAPI spec as pretty-printed JSON",
         "tags" : [ "OpenAPI Export" ]
+      }
+    },
+    "/public/artisans" : {
+      "get" : {
+        "description" : "Paginated list of all sellers (artisans)",
+        "operationId" : "getArtisans",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 50
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PagedResponseArtisanDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "List artisans",
+        "tags" : [ "Artisan Profile" ]
+      }
+    },
+    "/public/artisans/{userId}" : {
+      "get" : {
+        "description" : "Public artisan profile by user ID",
+        "operationId" : "getArtisan",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "userId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ArtisanDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get artisan profile",
+        "tags" : [ "Artisan Profile" ]
+      }
+    },
+    "/public/artisans/{userId}/products" : {
+      "get" : {
+        "description" : "Paginated products published by an artisan",
+        "operationId" : "getArtisanProducts",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "userId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 50
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PagedResponseProductDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get artisan products",
+        "tags" : [ "Artisan Profile" ]
+      }
+    },
+    "/public/blog-categories" : {
+      "get" : {
+        "operationId" : "getCategories",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "type" : "string"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "List blog categories",
+        "tags" : [ "Blog" ]
+      }
+    },
+    "/public/blog-posts" : {
+      "get" : {
+        "description" : "Public endpoint to browse blog/education content",
+        "operationId" : "getPublishedPosts",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 50
+          }
+        }, {
+          "in" : "query",
+          "name" : "sortBy",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "publishedAt"
+          }
+        }, {
+          "in" : "query",
+          "name" : "sortOrder",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "desc"
+          }
+        }, {
+          "in" : "query",
+          "name" : "category",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PagedResponseBlogPostDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "List published posts",
+        "tags" : [ "Blog" ]
+      }
+    },
+    "/public/blog-posts/{slug}" : {
+      "get" : {
+        "description" : "Public endpoint to read a single post; increments view count",
+        "operationId" : "getPublishedPostBySlug",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "slug",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BlogPostDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get published post by slug",
+        "tags" : [ "Blog" ]
       }
     },
     "/public/categories" : {
@@ -1506,6 +2605,37 @@
         "tags" : [ "Flash Sale" ]
       }
     },
+    "/public/payments/midtrans/notification" : {
+      "post" : {
+        "description" : "Receives payment notifications from Midtrans (public, signature verified)",
+        "operationId" : "notification",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "type" : "object",
+                "additionalProperties" : { }
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MessageResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Midtrans payment notification webhook",
+        "tags" : [ "Payment" ]
+      }
+    },
     "/public/products" : {
       "get" : {
         "description" : "Public paginated product listing with optional filters",
@@ -1523,6 +2653,22 @@
           "required" : false,
           "schema" : {
             "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "categoryId",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "query",
+          "name" : "sellerId",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         }, {
           "in" : "query",
@@ -1590,6 +2736,14 @@
             "items" : {
               "type" : "string"
             }
+          }
+        }, {
+          "in" : "query",
+          "name" : "accessibilityMatch",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "any"
           }
         }, {
           "in" : "query",
@@ -1737,6 +2891,47 @@
         "tags" : [ "Product Image" ]
       }
     },
+    "/public/products/{productId}/recommendations" : {
+      "get" : {
+        "description" : "Products sharing accessibility attributes with the given product (public)",
+        "operationId" : "getRecommendations",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "productId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "query",
+          "name" : "limit",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 6
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ProductDTO"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Similar product recommendations",
+        "tags" : [ "History & Recommendations" ]
+      }
+    },
     "/public/products/{productId}/reviews" : {
       "get" : {
         "description" : "Get all reviews for a product (public)",
@@ -1766,6 +2961,39 @@
           }
         },
         "summary" : "Get reviews by product",
+        "tags" : [ "Review" ]
+      }
+    },
+    "/public/products/{productId}/reviews/accessibility-average" : {
+      "get" : {
+        "description" : "Get average accessibility rating for a product (public)",
+        "operationId" : "getAverageAccessibilityScore",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "productId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "object",
+                  "additionalProperties" : {
+                    "type" : "number",
+                    "format" : "double"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get average accessibility score",
         "tags" : [ "Review" ]
       }
     },
@@ -1857,6 +3085,74 @@
         "tags" : [ "Address" ]
       }
     },
+    "/users/artisan-profile" : {
+      "put" : {
+        "description" : "Seller updates own store name, bio, and location",
+        "operationId" : "updateProfile_1",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateArtisanProfileDTO"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ArtisanDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Update my artisan profile",
+        "tags" : [ "Artisan Profile" ]
+      }
+    },
+    "/users/artisan-profile/picture" : {
+      "post" : {
+        "description" : "Seller uploads a profile picture for their artisan profile",
+        "operationId" : "updateProfilePicture",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "type" : [ "object" ],
+                "example" : null,
+                "properties" : {
+                  "file" : {
+                    "type" : [ "string" ],
+                    "format" : "binary",
+                    "example" : null
+                  }
+                },
+                "required" : [ "file" ]
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ArtisanDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Upload profile picture",
+        "tags" : [ "Artisan Profile" ]
+      }
+    },
     "/users/badges/request" : {
       "post" : {
         "operationId" : "requestBadge",
@@ -1908,7 +3204,7 @@
     },
     "/users/coupons/apply" : {
       "post" : {
-        "description" : "Apply a coupon code to get discount on cart total",
+        "description" : "Validate a coupon code and calculate the discount for a cart total",
         "operationId" : "applyCoupon",
         "requestBody" : {
           "content" : {
@@ -1925,8 +3221,7 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "type" : "object",
-                  "additionalProperties" : { }
+                  "$ref" : "#/components/schemas/CouponAppliedDTO"
                 }
               }
             },
@@ -1934,7 +3229,215 @@
           }
         },
         "summary" : "Apply coupon",
-        "tags" : [ "Dashboard" ]
+        "tags" : [ "Coupon" ]
+      }
+    },
+    "/users/custom-orders" : {
+      "get" : {
+        "description" : "Get the authenticated customer's custom orders",
+        "operationId" : "getMyCustomOrders",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/CustomOrderDTO"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get my custom orders",
+        "tags" : [ "Custom Order" ]
+      },
+      "post" : {
+        "description" : "Submit a personalized batik order request (customer)",
+        "operationId" : "createCustomOrder",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateCustomOrderRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CustomOrderDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Create custom order",
+        "tags" : [ "Custom Order" ]
+      }
+    },
+    "/users/custom-orders/{customOrderId}" : {
+      "get" : {
+        "operationId" : "getMyCustomOrderById",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "customOrderId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CustomOrderDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get custom order by ID (customer)",
+        "tags" : [ "Custom Order" ]
+      },
+      "put" : {
+        "description" : "Update a PENDING custom order (owner only)",
+        "operationId" : "updateCustomOrder",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "customOrderId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateCustomOrderRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CustomOrderDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Update custom order",
+        "tags" : [ "Custom Order" ]
+      }
+    },
+    "/users/custom-orders/{customOrderId}/accept" : {
+      "put" : {
+        "description" : "Customer accepts the quoted price of a QUOTED custom order",
+        "operationId" : "acceptQuote",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "customOrderId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CustomOrderDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Accept quote",
+        "tags" : [ "Custom Order" ]
+      }
+    },
+    "/users/custom-orders/{customOrderId}/cancel" : {
+      "put" : {
+        "description" : "Cancel an open custom order (owner only)",
+        "operationId" : "cancelCustomOrder",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "customOrderId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "object",
+                  "additionalProperties" : {
+                    "type" : "string"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Cancel custom order",
+        "tags" : [ "Custom Order" ]
+      }
+    },
+    "/users/custom-orders/{customOrderId}/history" : {
+      "get" : {
+        "operationId" : "getMyStatusHistory",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "customOrderId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/CustomOrderStatusHistoryDTO"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get custom order status history",
+        "tags" : [ "Custom Order" ]
       }
     },
     "/users/donation-wishlists" : {
@@ -2149,6 +3652,180 @@
         "tags" : [ "Donation Wishlist" ]
       }
     },
+    "/users/donations/{donationId}/midtrans/charge" : {
+      "post" : {
+        "description" : "Create a Midtrans Snap transaction for the given donation and return the snap token + redirect URL",
+        "operationId" : "chargeDonation",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "donationId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MidtransChargeResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Charge donation via Midtrans Snap",
+        "tags" : [ "Payment" ]
+      }
+    },
+    "/users/donations/{donationId}/midtrans/status" : {
+      "get" : {
+        "description" : "Query the current Midtrans transaction status for a donation (used for polling)",
+        "operationId" : "donationStatus",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "donationId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MidtransTransactionStatusDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get Midtrans transaction status for a donation",
+        "tags" : [ "Payment" ]
+      }
+    },
+    "/users/history" : {
+      "delete" : {
+        "description" : "Delete all search and view history for the user",
+        "operationId" : "clearHistory",
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "summary" : "Clear my history",
+        "tags" : [ "History & Recommendations" ]
+      }
+    },
+    "/users/history/products" : {
+      "get" : {
+        "description" : "Most recently viewed products with full details",
+        "operationId" : "getViewedProducts",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ProductDTO"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get recently viewed products",
+        "tags" : [ "History & Recommendations" ]
+      }
+    },
+    "/users/history/products/{productId}/view" : {
+      "post" : {
+        "description" : "Record that the user viewed a product (used for recommendations)",
+        "operationId" : "recordProductView",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "productId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProductDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Record a product view",
+        "tags" : [ "History & Recommendations" ]
+      }
+    },
+    "/users/history/search" : {
+      "get" : {
+        "description" : "Most recent saved search queries",
+        "operationId" : "getSearchHistory",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/SearchHistoryDTO"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get my search history",
+        "tags" : [ "History & Recommendations" ]
+      },
+      "post" : {
+        "description" : "Save a search query to the user's history",
+        "operationId" : "recordSearch",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SearchQueryRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SearchHistoryDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Record a search",
+        "tags" : [ "History & Recommendations" ]
+      }
+    },
     "/users/messages" : {
       "get" : {
         "description" : "Get paginated list of conversations for the authenticated user",
@@ -2294,7 +3971,7 @@
     },
     "/users/messages/unread-count" : {
       "get" : {
-        "operationId" : "getUnreadCount_1",
+        "operationId" : "getUnreadCount",
         "responses" : {
           "200" : {
             "content" : {
@@ -2317,7 +3994,7 @@
     },
     "/users/messages/{messageId}/read" : {
       "put" : {
-        "operationId" : "markAsRead_1",
+        "operationId" : "markAsRead",
         "parameters" : [ {
           "in" : "path",
           "name" : "messageId",
@@ -2425,7 +4102,7 @@
     },
     "/users/notifications/unread-count" : {
       "get" : {
-        "operationId" : "getUnreadCount",
+        "operationId" : "getUnreadCount_1",
         "responses" : {
           "200" : {
             "content" : {
@@ -2479,7 +4156,7 @@
     },
     "/users/notifications/{notificationId}/read" : {
       "put" : {
-        "operationId" : "markAsRead",
+        "operationId" : "markAsRead_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "notificationId",
@@ -2599,6 +4276,145 @@
         },
         "summary" : "Place an order",
         "tags" : [ "Order" ]
+      }
+    },
+    "/users/orders/{orderId}/midtrans/charge" : {
+      "post" : {
+        "description" : "Create a Midtrans Snap transaction for the given order and return the snap token + redirect URL",
+        "operationId" : "charge",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "orderId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MidtransChargeResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Charge order via Midtrans Snap",
+        "tags" : [ "Payment" ]
+      }
+    },
+    "/users/orders/{orderId}/midtrans/status" : {
+      "get" : {
+        "description" : "Query the current Midtrans transaction status for an order (used for polling)",
+        "operationId" : "status",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "orderId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MidtransTransactionStatusDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get Midtrans transaction status",
+        "tags" : [ "Payment" ]
+      }
+    },
+    "/users/orders/{orderId}/proof" : {
+      "get" : {
+        "description" : "Get the payment proof of one of the current user's orders",
+        "operationId" : "getProof",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "orderId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PaymentProofDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get proof for my order",
+        "tags" : [ "Payment Proof" ]
+      },
+      "post" : {
+        "description" : "Upload a transfer receipt image for an order awaiting manual verification",
+        "operationId" : "submitProof",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "orderId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "query",
+          "name" : "notes",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "type" : [ "object" ],
+                "example" : null,
+                "properties" : {
+                  "file" : {
+                    "type" : [ "string" ],
+                    "format" : "binary",
+                    "example" : null
+                  }
+                },
+                "required" : [ "file" ]
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PaymentProofDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Upload payment proof",
+        "tags" : [ "Payment Proof" ]
       }
     },
     "/users/orders/{orderId}/status" : {
@@ -2806,7 +4622,7 @@
     },
     "/users/wishlist" : {
       "get" : {
-        "description" : "Get product IDs in the authenticated user's wishlist",
+        "description" : "Get full product details in the authenticated user's wishlist",
         "operationId" : "getMyWishlist",
         "responses" : {
           "200" : {
@@ -2815,8 +4631,7 @@
                 "schema" : {
                   "type" : "array",
                   "items" : {
-                    "type" : "integer",
-                    "format" : "int64"
+                    "$ref" : "#/components/schemas/ProductDTO"
                   }
                 }
               }
@@ -3028,6 +4843,152 @@
           }
         }
       },
+      "ArtisanDTO" : {
+        "type" : "object",
+        "description" : "Public artisan (seller) profile",
+        "properties" : {
+          "badgeVerifiedAt" : {
+            "type" : [ "string" ],
+            "format" : "date-time",
+            "description" : "DOB badge verification time",
+            "example" : null
+          },
+          "bio" : {
+            "type" : [ "string" ],
+            "description" : "Short bio/story",
+            "example" : "Pengrajin batik tulis sejak 2019"
+          },
+          "disabilityDescription" : {
+            "type" : [ "string" ],
+            "description" : "Disability description (only when DOB verified)",
+            "example" : "Wheelchair user since 2019"
+          },
+          "isDisabilityOwned" : {
+            "type" : [ "boolean" ],
+            "description" : "Whether DOB badge is verified",
+            "example" : true
+          },
+          "location" : {
+            "type" : [ "string" ],
+            "description" : "Location",
+            "example" : "Cirebon, Jawa Barat"
+          },
+          "productCount" : {
+            "type" : [ "integer" ],
+            "format" : "int64",
+            "description" : "Total published products",
+            "example" : 6
+          },
+          "profilePicture" : {
+            "type" : [ "string" ],
+            "description" : "Profile picture URL",
+            "example" : "/api/v1/images/artisan-profiles/abc.jpg"
+          },
+          "storeName" : {
+            "type" : [ "string" ],
+            "description" : "Store/workshop name",
+            "example" : "Batik Difabel Nusantara"
+          },
+          "userId" : {
+            "type" : [ "integer" ],
+            "format" : "int64",
+            "description" : "User ID",
+            "example" : 2
+          },
+          "userName" : {
+            "type" : [ "string" ],
+            "description" : "Username",
+            "example" : "seller1"
+          }
+        }
+      },
+      "BlogPostDTO" : {
+        "type" : "object",
+        "description" : "Blog post response",
+        "properties" : {
+          "authorId" : {
+            "type" : [ "integer" ],
+            "format" : "int64",
+            "description" : "Author user ID",
+            "example" : 1
+          },
+          "authorName" : {
+            "type" : [ "string" ],
+            "description" : "Author username",
+            "example" : "admin"
+          },
+          "category" : {
+            "type" : [ "string" ],
+            "description" : "Category: BATIK, PEMBERDAYAAN, BERITA, EVENT",
+            "example" : "BATIK"
+          },
+          "content" : {
+            "type" : [ "string" ],
+            "description" : "Full article content",
+            "example" : null
+          },
+          "coverImage" : {
+            "type" : [ "string" ],
+            "description" : "Cover image URL",
+            "example" : null
+          },
+          "createdAt" : {
+            "type" : [ "string" ],
+            "format" : "date-time",
+            "description" : "Creation timestamp",
+            "example" : null
+          },
+          "excerpt" : {
+            "type" : [ "string" ],
+            "description" : "Short summary",
+            "example" : null
+          },
+          "postId" : {
+            "type" : [ "integer" ],
+            "format" : "int64",
+            "description" : "Post ID",
+            "example" : 1
+          },
+          "publishedAt" : {
+            "type" : [ "string" ],
+            "format" : "date-time",
+            "description" : "When the post was published",
+            "example" : "2026-08-02T10:00:00"
+          },
+          "slug" : {
+            "type" : [ "string" ],
+            "description" : "URL-friendly slug",
+            "example" : "mengenal-motif-batik-parang"
+          },
+          "status" : {
+            "type" : [ "string" ],
+            "description" : "Status: DRAFT or PUBLISHED",
+            "example" : "PUBLISHED"
+          },
+          "tags" : {
+            "type" : [ "string" ],
+            "description" : "Comma-separated tags",
+            "example" : "batik,motif,edukasi"
+          },
+          "title" : {
+            "type" : [ "string" ],
+            "description" : "Post title",
+            "example" : null
+          },
+          "updatedAt" : {
+            "type" : [ "string" ],
+            "format" : "date-time",
+            "description" : "Last update timestamp",
+            "example" : null
+          },
+          "viewCount" : {
+            "type" : [ "integer" ],
+            "format" : "int32",
+            "description" : "Number of views",
+            "example" : 42
+          }
+        }
+      },
       "CartDTO" : {
         "type" : "object",
         "description" : "Shopping cart contents",
@@ -3159,6 +5120,33 @@
           }
         }
       },
+      "CouponAppliedDTO" : {
+        "type" : "object",
+        "description" : "Coupon applied result",
+        "properties" : {
+          "couponCode" : {
+            "type" : [ "string" ],
+            "description" : "Coupon code",
+            "example" : "DISABEL10"
+          },
+          "discountAmount" : {
+            "type" : [ "number" ],
+            "description" : "Calculated discount amount in IDR",
+            "example" : 25000
+          },
+          "discountPercent" : {
+            "type" : [ "number" ],
+            "format" : "double",
+            "description" : "Discount percentage",
+            "example" : 10.0
+          },
+          "finalTotal" : {
+            "type" : [ "number" ],
+            "description" : "Final total after discount in IDR",
+            "example" : 225000
+          }
+        }
+      },
       "CouponDTO" : {
         "type" : "object",
         "description" : "Discount coupon",
@@ -3204,6 +5192,119 @@
           }
         }
       },
+      "CreateBlogPostRequest" : {
+        "type" : "object",
+        "description" : "Create/update blog post request payload",
+        "properties" : {
+          "category" : {
+            "type" : [ "string" ],
+            "description" : "Category: BATIK, PEMBERDAYAAN, BERITA, EVENT",
+            "example" : "BATIK"
+          },
+          "content" : {
+            "type" : [ "string" ],
+            "description" : "Full article content (HTML or markdown supported)",
+            "example" : "<p>Parang adalah motif batik yang...</p>",
+            "maxLength" : 2147483647,
+            "minLength" : 20
+          },
+          "coverImage" : {
+            "type" : [ "string" ],
+            "description" : "Cover image URL",
+            "example" : "https://example.com/cover.jpg",
+            "maxLength" : 255,
+            "minLength" : 0
+          },
+          "excerpt" : {
+            "type" : [ "string" ],
+            "description" : "Short summary shown on card preview",
+            "example" : "Sejarah dan makna motif batik parang.",
+            "maxLength" : 500,
+            "minLength" : 0
+          },
+          "slug" : {
+            "type" : [ "string" ],
+            "description" : "Optional custom slug; auto-generated from title if empty",
+            "example" : "mengenal-motif-batik-parang",
+            "maxLength" : 255,
+            "minLength" : 0
+          },
+          "tags" : {
+            "type" : [ "string" ],
+            "description" : "Comma-separated tags",
+            "example" : "batik,motif,edukasi",
+            "maxLength" : 500,
+            "minLength" : 0
+          },
+          "title" : {
+            "type" : [ "string" ],
+            "description" : "Post title",
+            "example" : "Mengenal Motif Batik Parang",
+            "maxLength" : 200,
+            "minLength" : 3
+          }
+        },
+        "required" : [ "category", "content", "title" ]
+      },
+      "CreateCustomOrderRequest" : {
+        "type" : "object",
+        "description" : "Create custom order request payload",
+        "properties" : {
+          "budgetMax" : {
+            "type" : [ "number" ],
+            "description" : "Maximum budget the customer is willing to spend",
+            "example" : 1500000
+          },
+          "description" : {
+            "type" : [ "string" ],
+            "description" : "Detailed design request: motif, colors, material, personalization",
+            "example" : "I want a kebaya with parang rusak motif in dark blue and gold, size M",
+            "maxLength" : 2000,
+            "minLength" : 10
+          },
+          "estimatedDeliveryDate" : {
+            "type" : [ "string" ],
+            "format" : "date",
+            "description" : "Preferred delivery date",
+            "example" : "2026-09-01"
+          },
+          "productId" : {
+            "type" : [ "integer" ],
+            "format" : "int64",
+            "description" : "Optional base product ID the custom design is based on",
+            "example" : 3
+          },
+          "quantity" : {
+            "type" : [ "integer" ],
+            "format" : "int32",
+            "description" : "Number of items requested",
+            "example" : 1,
+            "maximum" : 100
+          },
+          "referenceImage" : {
+            "type" : [ "string" ],
+            "description" : "Reference image URL for the design inspiration",
+            "example" : "https://example.com/reference.jpg",
+            "maxLength" : 500,
+            "minLength" : 0
+          },
+          "size" : {
+            "type" : [ "string" ],
+            "description" : "Garment size requested",
+            "example" : "M",
+            "maxLength" : 50,
+            "minLength" : 0
+          },
+          "title" : {
+            "type" : [ "string" ],
+            "description" : "Short title of the custom order",
+            "example" : "Custom Batik Kebaya with Parang Motif",
+            "maxLength" : 200,
+            "minLength" : 3
+          }
+        },
+        "required" : [ "description", "quantity", "size", "title" ]
+      },
       "CreateDonationWishlistRequest" : {
         "type" : "object",
         "description" : "Create donation wishlist request payload",
@@ -3229,6 +5330,174 @@
           }
         },
         "required" : [ "story", "targetAmount", "title" ]
+      },
+      "CustomOrderDTO" : {
+        "type" : "object",
+        "description" : "Custom order response",
+        "properties" : {
+          "budgetMax" : {
+            "type" : [ "number" ],
+            "description" : "Maximum budget in IDR",
+            "example" : 1500000
+          },
+          "createdAt" : {
+            "type" : [ "string" ],
+            "format" : "date-time",
+            "description" : "Creation timestamp",
+            "example" : null
+          },
+          "customOrderId" : {
+            "type" : [ "integer" ],
+            "format" : "int64",
+            "description" : "Custom order ID",
+            "example" : 1
+          },
+          "customerId" : {
+            "type" : [ "integer" ],
+            "format" : "int64",
+            "description" : "Customer user ID",
+            "example" : 3
+          },
+          "customerName" : {
+            "type" : [ "string" ],
+            "description" : "Customer username",
+            "example" : "user1"
+          },
+          "description" : {
+            "type" : [ "string" ],
+            "description" : "Design description",
+            "example" : null
+          },
+          "estimatedDeliveryDate" : {
+            "type" : [ "string" ],
+            "format" : "date",
+            "description" : "Preferred delivery date",
+            "example" : null
+          },
+          "productId" : {
+            "type" : [ "integer" ],
+            "format" : "int64",
+            "description" : "Base product ID if any",
+            "example" : 3
+          },
+          "productName" : {
+            "type" : [ "string" ],
+            "description" : "Base product name if any",
+            "example" : "Batik Parang Sogan"
+          },
+          "quantity" : {
+            "type" : [ "integer" ],
+            "format" : "int32",
+            "description" : "Requested quantity",
+            "example" : 1
+          },
+          "quoteNote" : {
+            "type" : [ "string" ],
+            "description" : "Note accompanying the quote",
+            "example" : null
+          },
+          "quotedPrice" : {
+            "type" : [ "number" ],
+            "description" : "Quoted price in IDR",
+            "example" : 1200000
+          },
+          "referenceImage" : {
+            "type" : [ "string" ],
+            "description" : "Reference image URL",
+            "example" : null
+          },
+          "size" : {
+            "type" : [ "string" ],
+            "description" : "Requested size",
+            "example" : "M"
+          },
+          "status" : {
+            "type" : [ "string" ],
+            "description" : "Status: PENDING, QUOTED, ACCEPTED, IN_PRODUCTION, COMPLETED, REJECTED, CANCELLED",
+            "example" : "PENDING"
+          },
+          "statusHistory" : {
+            "type" : [ "array" ],
+            "description" : "Full status history",
+            "example" : null,
+            "items" : {
+              "$ref" : "#/components/schemas/CustomOrderStatusHistoryDTO",
+              "example" : null
+            }
+          },
+          "title" : {
+            "type" : [ "string" ],
+            "description" : "Title of the custom order",
+            "example" : null
+          }
+        }
+      },
+      "CustomOrderQuoteRequest" : {
+        "type" : "object",
+        "description" : "Quote payload for a custom order (admin/artisan)",
+        "properties" : {
+          "quoteNote" : {
+            "type" : [ "string" ],
+            "description" : "Note explaining the quote",
+            "example" : "Included batik tulis process and natural dyes",
+            "maxLength" : 500,
+            "minLength" : 0
+          },
+          "quotedPrice" : {
+            "type" : [ "number" ],
+            "description" : "Price quoted for the custom order",
+            "example" : 1200000
+          }
+        },
+        "required" : [ "quotedPrice" ]
+      },
+      "CustomOrderStatusHistoryDTO" : {
+        "type" : "object",
+        "description" : "Custom order status history entry",
+        "properties" : {
+          "createdAt" : {
+            "type" : [ "string" ],
+            "format" : "date-time",
+            "description" : "When this status was recorded",
+            "example" : null
+          },
+          "id" : {
+            "type" : [ "integer" ],
+            "format" : "int64",
+            "description" : "History entry ID",
+            "example" : 1
+          },
+          "note" : {
+            "type" : [ "string" ],
+            "description" : "Optional note",
+            "example" : null
+          },
+          "status" : {
+            "type" : [ "string" ],
+            "description" : "Status at this point",
+            "example" : "QUOTED"
+          }
+        }
+      },
+      "CustomOrderStatusRequest" : {
+        "type" : "object",
+        "description" : "Status update payload for a custom order (admin/artisan)",
+        "properties" : {
+          "note" : {
+            "type" : [ "string" ],
+            "description" : "Optional note about the status change",
+            "example" : "Batik is currently being hand-drawn",
+            "maxLength" : 500,
+            "minLength" : 0
+          },
+          "status" : {
+            "type" : [ "string" ],
+            "description" : "Target status: IN_PRODUCTION or COMPLETED",
+            "example" : "IN_PRODUCTION",
+            "pattern" : "IN_PRODUCTION|COMPLETED"
+          }
+        },
+        "required" : [ "status" ]
       },
       "DashboardStatsDTO" : {
         "type" : "object",
@@ -3344,6 +5613,11 @@
             "type" : [ "string" ],
             "description" : "Optional donor message",
             "example" : "Semangat terus!"
+          },
+          "status" : {
+            "type" : [ "string" ],
+            "description" : "Payment status",
+            "example" : "PENDING"
           },
           "wishlistId" : {
             "type" : [ "integer" ],
@@ -3547,6 +5821,112 @@
           }
         }
       },
+      "MessageResponse" : {
+        "type" : "object",
+        "description" : "Simple message wrapper response",
+        "properties" : {
+          "message" : {
+            "type" : [ "string" ],
+            "description" : "Response message",
+            "example" : "Product created successfully"
+          }
+        }
+      },
+      "MidtransChargeResponse" : {
+        "type" : "object",
+        "description" : "Midtrans Snap charge response",
+        "properties" : {
+          "grossAmount" : {
+            "type" : [ "number" ],
+            "description" : "Amount to be paid in IDR",
+            "example" : 180000
+          },
+          "orderId" : {
+            "type" : [ "integer" ],
+            "format" : "int64",
+            "description" : "Order ID",
+            "example" : 1
+          },
+          "redirectUrl" : {
+            "type" : [ "string" ],
+            "description" : "Redirect URL of the Midtrans payment page",
+            "example" : "https://app.sandbox.midtrans.com/snap/v4/transactions/..."
+          },
+          "snapToken" : {
+            "type" : [ "string" ],
+            "description" : "Snap token used to open the Midtrans payment page",
+            "example" : "3a2b4c..."
+          }
+        }
+      },
+      "MidtransReconciliationDTO" : {
+        "type" : "object",
+        "description" : "Summary of a Midtrans reconciliation run",
+        "properties" : {
+          "donationsChecked" : {
+            "type" : [ "integer" ],
+            "format" : "int32",
+            "description" : "Number of pending donations checked",
+            "example" : 2
+          },
+          "donationsUpdated" : {
+            "type" : [ "integer" ],
+            "format" : "int32",
+            "description" : "Number of donations whose payment status changed from PENDING",
+            "example" : 1
+          },
+          "errors" : {
+            "type" : [ "integer" ],
+            "format" : "int32",
+            "description" : "Number of errors encountered during reconciliation",
+            "example" : 0
+          },
+          "ordersChecked" : {
+            "type" : [ "integer" ],
+            "format" : "int32",
+            "description" : "Number of pending orders checked",
+            "example" : 3
+          },
+          "ordersUpdated" : {
+            "type" : [ "integer" ],
+            "format" : "int32",
+            "description" : "Number of orders whose payment status changed from PENDING",
+            "example" : 1
+          }
+        }
+      },
+      "MidtransTransactionStatusDTO" : {
+        "type" : "object",
+        "description" : "Midtrans transaction status",
+        "properties" : {
+          "message" : {
+            "type" : [ "string" ],
+            "description" : "Human readable status message",
+            "example" : "Transaction is settlement"
+          },
+          "orderId" : {
+            "type" : [ "integer" ],
+            "format" : "int64",
+            "description" : "Order ID",
+            "example" : 1
+          },
+          "paymentType" : {
+            "type" : [ "string" ],
+            "description" : "Payment type used",
+            "example" : "bank_transfer"
+          },
+          "pgPaymentId" : {
+            "type" : [ "string" ],
+            "description" : "Midtrans transaction ID",
+            "example" : "a1b2c3d4-..."
+          },
+          "transactionStatus" : {
+            "type" : [ "string" ],
+            "description" : "Midtrans transaction status",
+            "example" : "settlement"
+          }
+        }
+      },
       "NotificationDTO" : {
         "type" : "object",
         "description" : "Notification response",
@@ -3590,6 +5970,16 @@
             "description" : "Shipping address ID",
             "example" : 1
           },
+          "couponCode" : {
+            "type" : [ "string" ],
+            "description" : "Applied coupon code, if any",
+            "example" : "DISABEL10"
+          },
+          "couponDiscount" : {
+            "type" : [ "number" ],
+            "description" : "Coupon discount amount in IDR, if any",
+            "example" : 20000
+          },
           "email" : {
             "type" : [ "string" ],
             "description" : "Customer email",
@@ -3619,7 +6009,7 @@
           "orderStatus" : {
             "type" : [ "string" ],
             "description" : "Order status",
-            "enum" : [ "ORDER_ACCEPTED", "PROCESSING", "SHIPPED", "OUT_FOR_DELIVERY", "DELIVERED", "CANCELLED" ],
+            "enum" : [ "PENDING_PAYMENT", "ORDER_ACCEPTED", "PROCESSING", "SHIPPED", "OUT_FOR_DELIVERY", "DELIVERED", "CANCELLED" ],
             "example" : "ORDER_ACCEPTED"
           },
           "payment" : {
@@ -3629,7 +6019,7 @@
           },
           "totalAmount" : {
             "type" : [ "number" ],
-            "description" : "Total order amount in IDR",
+            "description" : "Total order amount in IDR after discount",
             "example" : 180000
           }
         }
@@ -3676,6 +6066,11 @@
             "format" : "int64",
             "description" : "Saved address ID for shipping",
             "example" : 1
+          },
+          "couponCode" : {
+            "type" : [ "string" ],
+            "description" : "Coupon code to apply, if any",
+            "example" : "DISABEL10"
           },
           "paymentMethod" : {
             "type" : [ "string" ],
@@ -3728,7 +6123,7 @@
           "status" : {
             "type" : [ "string" ],
             "description" : "Order status",
-            "enum" : [ "ORDER_ACCEPTED", "PROCESSING", "SHIPPED", "OUT_FOR_DELIVERY", "DELIVERED", "CANCELLED" ],
+            "enum" : [ "PENDING_PAYMENT", "ORDER_ACCEPTED", "PROCESSING", "SHIPPED", "OUT_FOR_DELIVERY", "DELIVERED", "CANCELLED" ],
             "example" : "ORDER_ACCEPTED"
           }
         }
@@ -3777,6 +6172,94 @@
           }
         }
       },
+      "PagedResponseArtisanDTO" : {
+        "type" : "object",
+        "description" : "Generic paginated response wrapper",
+        "properties" : {
+          "content" : {
+            "type" : [ "array" ],
+            "description" : "List of items in current page",
+            "example" : null,
+            "items" : {
+              "$ref" : "#/components/schemas/ArtisanDTO",
+              "example" : null
+            }
+          },
+          "last" : {
+            "type" : [ "boolean" ],
+            "description" : "Whether this is the last page",
+            "example" : false
+          },
+          "page" : {
+            "type" : [ "integer" ],
+            "format" : "int32",
+            "description" : "Current page number (0-indexed)",
+            "example" : 0
+          },
+          "size" : {
+            "type" : [ "integer" ],
+            "format" : "int32",
+            "description" : "Page size",
+            "example" : 10
+          },
+          "totalElements" : {
+            "type" : [ "integer" ],
+            "format" : "int64",
+            "description" : "Total items across all pages",
+            "example" : 100
+          },
+          "totalPages" : {
+            "type" : [ "integer" ],
+            "format" : "int32",
+            "description" : "Total number of pages",
+            "example" : 10
+          }
+        }
+      },
+      "PagedResponseBlogPostDTO" : {
+        "type" : "object",
+        "description" : "Generic paginated response wrapper",
+        "properties" : {
+          "content" : {
+            "type" : [ "array" ],
+            "description" : "List of items in current page",
+            "example" : null,
+            "items" : {
+              "$ref" : "#/components/schemas/BlogPostDTO",
+              "example" : null
+            }
+          },
+          "last" : {
+            "type" : [ "boolean" ],
+            "description" : "Whether this is the last page",
+            "example" : false
+          },
+          "page" : {
+            "type" : [ "integer" ],
+            "format" : "int32",
+            "description" : "Current page number (0-indexed)",
+            "example" : 0
+          },
+          "size" : {
+            "type" : [ "integer" ],
+            "format" : "int32",
+            "description" : "Page size",
+            "example" : 10
+          },
+          "totalElements" : {
+            "type" : [ "integer" ],
+            "format" : "int64",
+            "description" : "Total items across all pages",
+            "example" : 100
+          },
+          "totalPages" : {
+            "type" : [ "integer" ],
+            "format" : "int32",
+            "description" : "Total number of pages",
+            "example" : 10
+          }
+        }
+      },
       "PagedResponseConversationDTO" : {
         "type" : "object",
         "description" : "Generic paginated response wrapper",
@@ -3787,6 +6270,50 @@
             "example" : null,
             "items" : {
               "$ref" : "#/components/schemas/ConversationDTO",
+              "example" : null
+            }
+          },
+          "last" : {
+            "type" : [ "boolean" ],
+            "description" : "Whether this is the last page",
+            "example" : false
+          },
+          "page" : {
+            "type" : [ "integer" ],
+            "format" : "int32",
+            "description" : "Current page number (0-indexed)",
+            "example" : 0
+          },
+          "size" : {
+            "type" : [ "integer" ],
+            "format" : "int32",
+            "description" : "Page size",
+            "example" : 10
+          },
+          "totalElements" : {
+            "type" : [ "integer" ],
+            "format" : "int64",
+            "description" : "Total items across all pages",
+            "example" : 100
+          },
+          "totalPages" : {
+            "type" : [ "integer" ],
+            "format" : "int32",
+            "description" : "Total number of pages",
+            "example" : 10
+          }
+        }
+      },
+      "PagedResponseCustomOrderDTO" : {
+        "type" : "object",
+        "description" : "Generic paginated response wrapper",
+        "properties" : {
+          "content" : {
+            "type" : [ "array" ],
+            "description" : "List of items in current page",
+            "example" : null,
+            "items" : {
+              "$ref" : "#/components/schemas/CustomOrderDTO",
               "example" : null
             }
           },
@@ -3997,6 +6524,94 @@
           }
         }
       },
+      "PagedResponsePaymentProofDTO" : {
+        "type" : "object",
+        "description" : "Generic paginated response wrapper",
+        "properties" : {
+          "content" : {
+            "type" : [ "array" ],
+            "description" : "List of items in current page",
+            "example" : null,
+            "items" : {
+              "$ref" : "#/components/schemas/PaymentProofDTO",
+              "example" : null
+            }
+          },
+          "last" : {
+            "type" : [ "boolean" ],
+            "description" : "Whether this is the last page",
+            "example" : false
+          },
+          "page" : {
+            "type" : [ "integer" ],
+            "format" : "int32",
+            "description" : "Current page number (0-indexed)",
+            "example" : 0
+          },
+          "size" : {
+            "type" : [ "integer" ],
+            "format" : "int32",
+            "description" : "Page size",
+            "example" : 10
+          },
+          "totalElements" : {
+            "type" : [ "integer" ],
+            "format" : "int64",
+            "description" : "Total items across all pages",
+            "example" : 100
+          },
+          "totalPages" : {
+            "type" : [ "integer" ],
+            "format" : "int32",
+            "description" : "Total number of pages",
+            "example" : 10
+          }
+        }
+      },
+      "PagedResponseProductDTO" : {
+        "type" : "object",
+        "description" : "Generic paginated response wrapper",
+        "properties" : {
+          "content" : {
+            "type" : [ "array" ],
+            "description" : "List of items in current page",
+            "example" : null,
+            "items" : {
+              "$ref" : "#/components/schemas/ProductDTO",
+              "example" : null
+            }
+          },
+          "last" : {
+            "type" : [ "boolean" ],
+            "description" : "Whether this is the last page",
+            "example" : false
+          },
+          "page" : {
+            "type" : [ "integer" ],
+            "format" : "int32",
+            "description" : "Current page number (0-indexed)",
+            "example" : 0
+          },
+          "size" : {
+            "type" : [ "integer" ],
+            "format" : "int32",
+            "description" : "Page size",
+            "example" : 10
+          },
+          "totalElements" : {
+            "type" : [ "integer" ],
+            "format" : "int64",
+            "description" : "Total items across all pages",
+            "example" : 100
+          },
+          "totalPages" : {
+            "type" : [ "integer" ],
+            "format" : "int32",
+            "description" : "Total number of pages",
+            "example" : 10
+          }
+        }
+      },
       "PaymentDTO" : {
         "type" : "object",
         "description" : "Payment details",
@@ -4034,6 +6649,56 @@
           }
         }
       },
+      "PaymentProofDTO" : {
+        "type" : "object",
+        "description" : "Payment proof (bank transfer) details",
+        "properties" : {
+          "imageUrl" : {
+            "type" : [ "string" ],
+            "description" : "Proof image URL",
+            "example" : "/api/v1/images/proofs/abc.jpg"
+          },
+          "notes" : {
+            "type" : [ "string" ],
+            "description" : "User notes about the transfer",
+            "example" : "Transfer BCA 500000"
+          },
+          "orderId" : {
+            "type" : [ "integer" ],
+            "format" : "int64",
+            "description" : "Related order ID",
+            "example" : 1
+          },
+          "proofId" : {
+            "type" : [ "integer" ],
+            "format" : "int64",
+            "description" : "Proof ID",
+            "example" : 1
+          },
+          "reviewNote" : {
+            "type" : [ "string" ],
+            "description" : "Admin review note",
+            "example" : "Transfer confirmed"
+          },
+          "reviewedAt" : {
+            "type" : [ "string" ],
+            "format" : "date-time",
+            "description" : "Review time",
+            "example" : "2026-08-03T10:30:00"
+          },
+          "status" : {
+            "type" : [ "string" ],
+            "description" : "Verification status",
+            "example" : "PENDING"
+          },
+          "submittedAt" : {
+            "type" : [ "string" ],
+            "format" : "date-time",
+            "description" : "Submission time",
+            "example" : "2026-08-03T10:00:00"
+          }
+        }
+      },
       "ProductDTO" : {
         "type" : "object",
         "description" : "Product response with accessibility attributes and seller DOB badge info",
@@ -4053,6 +6718,12 @@
             "description" : "Average accessibility rating (1-5)",
             "example" : 4.5
           },
+          "averageRating" : {
+            "type" : [ "number" ],
+            "format" : "double",
+            "description" : "Average customer rating (1-5)",
+            "example" : 4.7
+          },
           "description" : {
             "type" : [ "string" ],
             "description" : "Product description",
@@ -4062,6 +6733,11 @@
             "type" : [ "number" ],
             "description" : "Discount amount",
             "example" : 50000
+          },
+          "flashSalePrice" : {
+            "type" : [ "number" ],
+            "description" : "Flash sale price when an active flash sale covers this product, otherwise null",
+            "example" : 180000
           },
           "image" : {
             "type" : [ "string" ],
@@ -4269,6 +6945,55 @@
           }
         }
       },
+      "SearchHistoryDTO" : {
+        "type" : "object",
+        "description" : "Saved search query entry",
+        "properties" : {
+          "query" : {
+            "type" : [ "string" ],
+            "description" : "The search query",
+            "example" : "batik tulis"
+          },
+          "searchId" : {
+            "type" : [ "integer" ],
+            "format" : "int64",
+            "description" : "Search entry ID",
+            "example" : 1
+          },
+          "searchedAt" : {
+            "type" : [ "string" ],
+            "format" : "date-time",
+            "description" : "When the search was performed",
+            "example" : null
+          }
+        }
+      },
+      "SearchQueryRequest" : {
+        "type" : "object",
+        "description" : "A search query to be recorded in the user's history",
+        "properties" : {
+          "query" : {
+            "type" : [ "string" ],
+            "description" : "The search query",
+            "example" : "batik tulis"
+          }
+        },
+        "required" : [ "query" ]
+      },
+      "SendOtpRequest" : {
+        "type" : "object",
+        "description" : "Send/resend email verification OTP request payload",
+        "properties" : {
+          "email" : {
+            "type" : [ "string" ],
+            "description" : "Email to send the verification code to",
+            "example" : "user1@example.com",
+            "maxLength" : 50,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "email" ]
+      },
       "SignupRequest" : {
         "type" : "object",
         "description" : "User registration request payload",
@@ -4333,6 +7058,33 @@
             "format" : "int64",
             "description" : "Total units sold",
             "example" : 150
+          }
+        }
+      },
+      "UpdateArtisanProfileDTO" : {
+        "type" : "object",
+        "description" : "Artisan profile update payload (all fields optional)",
+        "properties" : {
+          "bio" : {
+            "type" : [ "string" ],
+            "description" : "Short bio/story about the artisan",
+            "example" : "Pengrajin batik tulis sejak 2019",
+            "maxLength" : 1000,
+            "minLength" : 0
+          },
+          "location" : {
+            "type" : [ "string" ],
+            "description" : "Location",
+            "example" : "Cirebon, Jawa Barat",
+            "maxLength" : 150,
+            "minLength" : 0
+          },
+          "storeName" : {
+            "type" : [ "string" ],
+            "description" : "Store/workshop display name",
+            "example" : "Batik Difabel Nusantara",
+            "maxLength" : 100,
+            "minLength" : 0
           }
         }
       },
@@ -4408,6 +7160,27 @@
             "example" : "user1"
           }
         }
+      },
+      "VerifyOtpRequest" : {
+        "type" : "object",
+        "description" : "Verify email OTP request payload",
+        "properties" : {
+          "email" : {
+            "type" : [ "string" ],
+            "description" : "Email being verified",
+            "example" : "user1@example.com",
+            "maxLength" : 50,
+            "minLength" : 0
+          },
+          "otp" : {
+            "type" : [ "string" ],
+            "description" : "6-digit verification code sent to the email",
+            "example" : 482913,
+            "maxLength" : 6,
+            "minLength" : 6
+          }
+        },
+        "required" : [ "email", "otp" ]
       }
     },
     "securitySchemes" : {
