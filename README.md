@@ -13,20 +13,84 @@ JWT-based authentication with Midtrans payment integration.
 
 ---
 
-## Table of Contents
+## Architecture
 
-- [Features](#features)
-- [Tech Stack](#tech-stack)
-- [Quick Start](#quick-start)
-- [Docker Setup](#docker-setup)
-- [Configuration](#configuration)
-- [API Documentation](#api-documentation)
-- [Architecture](#architecture)
-- [Project Structure](#project-structure)
-- [Authentication](#authentication)
-- [Testing](#testing)
-- [Contributing](#contributing)
-- [License](#license)
+<img src="docs/diagrams/architecture.svg" alt="DifabelZone architecture" />
+
+Request flow (numbered in the diagram):
+
+1. **Client → Filter chain** — CORS → JWT validation/blacklist → in-memory per-IP rate limit → exception translation
+2. **Controller layer** — Auth, Order, Payment, Payment Proof, Donation controllers
+3. **Service layer** — business logic; `OrderServiceImpl.placeOrder` creates the order + `PENDING` payment
+4. **Midtrans** — `MidtransApiClient` calls Snap, returns `snapToken` + `redirectUrl`; user pays off-site
+5. **Webhook** — Midtrans notifies `/public/payments/midtrans/notification`; SHA-512 signature verified, order/donation status applied (`ORDER_ACCEPTED` / `CANCELLED` / `FUNDED`)
+6. **Persistence** — PostgreSQL (orders, payments, proofs, donations) + Redis cache; safety-net reconciliation job polls Midtrans every 10 min
+
+### Payment intent flow (order & donation)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant F as Client / Frontend
+    participant C as PaymentController
+    participant M as MidtransServiceImpl
+    participant A as MidtransApiClient
+    participant G as Midtrans Gateway
+    participant P as PostgreSQL
+
+    F->>C: POST /users/orders/{orderId}/midtrans/charge (JWT)
+    C->>M: chargeOrder(email, orderId)
+    M->>A: createSnapTransaction(transaction_details)
+    A->>G: POST snap/v1/transactions
+    G-->>A: snapToken + redirectUrl
+    M->>P: save pgSnapToken/pgRedirectUrl, pgStatus=PENDING
+    M-->>C: MidtransChargeResponse
+    C-->>F: snapToken + redirectUrl
+    F->>G: open Midtrans Snap, user pays off-site
+```
+
+### Webhook / status confirmation flow
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant G as Midtrans Gateway
+    participant C as PaymentController
+    participant M as MidtransServiceImpl
+    participant A as MidtransApiClient
+    participant P as PostgreSQL
+
+    G->>C: POST /public/payments/midtrans/notification
+    C->>M: handleNotification(payload)
+    M->>A: verifySignature() SHA-512(serverKey+orderId+statusCode+grossAmount)
+    A-->>M: valid (constant-time compare)
+    alt order_id starts with "DON-"
+        M->>P: applyDonationStatus → collectedAmount += amount, FUNDED if target met
+    else product order
+        M->>P: capture/settlement → ORDER_ACCEPTED, deny/cancel/expire/failure → CANCELLED
+    end
+    M->>P: OrderStatusHistory audit trail
+    M-->>C: 200 OK
+```
+
+**Notes (matching the current code):**
+
+- **Midtrans only** — no payment strategy pattern; all flows go through `MidtransServiceImpl` + `MidtransApiClient`.
+- **Idempotency key & payment strategy are *planned*** (dashed in the diagram) — not yet in the code. Order concurrency is guarded by `@Version` optimistic locking.
+- **Rate limiting is in-memory** (`ConcurrentHashMap` per IP), not Redis.
+- Without `MIDTRANS_SERVER_KEY` everything runs in dev-mock mode.
+
+---
+
+## Entity Relationship
+
+<img src="docs/diagrams/er-diagram.svg" alt="DifabelZone ERD" />
+
+- `orders` has **no FK to `users`** — linked to its owner via the `email` column (dashed line).
+- `orders.coupon_code` references `coupons.code` by value, not by FK (dashed line).
+- `product_accessibility_attributes`, `wishlist_items`, and `user_role` are many-to-many join tables.
+- `payments` relates `1 : 1` with `orders` (FK `orders.payment_id`).
+- `orders` links to `payments` and `payment_proofs` each `1 : 1`.
 
 ---
 
@@ -183,75 +247,6 @@ An [Insomnia](https://insomnia.rest) collection with pre-configured requests is 
 
 ---
 
-## Architecture
-
-<img src="docs/diagrams/architecture.svg" alt="DifabelZone architecture" />
-
-Request flow (numbered in the diagram):
-
-1. **Client → Filter chain** — CORS → JWT validation/blacklist → in-memory per-IP rate limit → exception translation
-2. **Controller layer** — Auth, Order, Payment, Payment Proof, Donation controllers
-3. **Service layer** — business logic; `OrderServiceImpl.placeOrder` creates the order + `PENDING` payment
-4. **Midtrans** — `MidtransApiClient` calls Snap, returns `snapToken` + `redirectUrl`; user pays off-site
-5. **Webhook** — Midtrans notifies `/public/payments/midtrans/notification`; SHA-512 signature verified, order/donation status applied (`ORDER_ACCEPTED` / `CANCELLED` / `FUNDED`)
-6. **Persistence** — PostgreSQL (orders, payments, proofs, donations) + Redis cache; safety-net reconciliation job polls Midtrans every 10 min
-
-### Payment intent flow (order & donation)
-
-```mermaid
-sequenceDiagram
-    autonumber
-    participant F as Client / Frontend
-    participant C as PaymentController
-    participant M as MidtransServiceImpl
-    participant A as MidtransApiClient
-    participant G as Midtrans Gateway
-    participant P as PostgreSQL
-
-    F->>C: POST /users/orders/{orderId}/midtrans/charge (JWT)
-    C->>M: chargeOrder(email, orderId)
-    M->>A: createSnapTransaction(transaction_details)
-    A->>G: POST snap/v1/transactions
-    G-->>A: snapToken + redirectUrl
-    M->>P: save pgSnapToken/pgRedirectUrl, pgStatus=PENDING
-    M-->>C: MidtransChargeResponse
-    C-->>F: snapToken + redirectUrl
-    F->>G: open Midtrans Snap, user pays off-site
-```
-
-### Webhook / status confirmation flow
-
-```mermaid
-sequenceDiagram
-    autonumber
-    participant G as Midtrans Gateway
-    participant C as PaymentController
-    participant M as MidtransServiceImpl
-    participant A as MidtransApiClient
-    participant P as PostgreSQL
-
-    G->>C: POST /public/payments/midtrans/notification
-    C->>M: handleNotification(payload)
-    M->>A: verifySignature() SHA-512(serverKey+orderId+statusCode+grossAmount)
-    A-->>M: valid (constant-time compare)
-    alt order_id starts with "DON-"
-        M->>P: applyDonationStatus → collectedAmount += amount, FUNDED if target met
-    else product order
-        M->>P: capture/settlement → ORDER_ACCEPTED, deny/cancel/expire/failure → CANCELLED
-    end
-    M->>P: OrderStatusHistory audit trail
-    M-->>C: 200 OK
-```
-
-**Notes (matching the current code):**
-
-- **Midtrans only** — no payment strategy pattern; all flows go through `MidtransServiceImpl` + `MidtransApiClient`.
-- **Idempotency key & payment strategy are *planned*** (dashed in the diagram) — not yet in the code. Order concurrency is guarded by `@Version` optimistic locking.
-- **Rate limiting is in-memory** (`ConcurrentHashMap` per IP), not Redis.
-- Without `MIDTRANS_SERVER_KEY` everything runs in dev-mock mode.
-
----
-
 ## Project Structure
 
 ```
@@ -274,7 +269,7 @@ DifabelZone/
 ├── docker-compose.{dev,local}.yml
 ├── .github/workflows/ci.yml   # compile + test on push/PR
 ├── Makefile                   # dev-up, test, build, run-h2, ...
-├── docs/diagrams/             # architecture + ERD (SVG/PNG/excalidraw)
+├── docs/diagrams/             # architecture, auth-flow & ERD (SVG/PNG/excalidraw)
 └── insomnia-collection.json   # API request collection
 ```
 
@@ -344,4 +339,4 @@ Coverage: unit tests for services/utilities + integration tests for the auth, ca
 
 ## License
 
-MIT
+MIT — see [LICENSE](LICENSE).
