@@ -4,4 +4,6 @@ target/
 .DS_Store
 *.swp
 *.swo
+*~
+*.bak
 backend/images/
