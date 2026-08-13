@@ -122,16 +122,16 @@ jobs:
           done
 
           echo "=== Health check ==="
-          curl -sf http://localhost:8088/api/v1/public/categories | head -c 100
-          echo ""
+          curl -sf -o /dev/null -w "GET /public/categories -> HTTP %{http_code}\n" http://localhost:8088/api/v1/public/categories
+
           echo "=== OpenAPI spec ==="
-          curl -sf http://localhost:8088/api/v1/api-docs | head -c 100
-          echo ""
+          curl -sf -o /dev/null -w "GET /api-docs -> HTTP %{http_code}\n" http://localhost:8088/api/v1/api-docs
+
           echo "=== Login ==="
           curl -sf -X POST http://localhost:8088/api/v1/auth/signin \
             -H "Content-Type: application/json" \
-            -d '{"username":"user1","password":"password1"}' | head -c 100
-          echo ""
+            -d '{"username":"user1","password":"password1"}' \
+            -o /dev/null -w "POST /auth/signin -> HTTP %{http_code}\n"
+
           echo "=== Donation wishlists ==="
-          curl -sf http://localhost:8088/api/v1/public/donation-wishlists | head -c 100
-          echo ""
+          curl -sf -o /dev/null -w "GET /public/donation-wishlists -> HTTP %{http_code}\n" http://localhost:8088/api/v1/public/donation-wishlists
