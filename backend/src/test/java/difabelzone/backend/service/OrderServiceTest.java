@@ -7,6 +7,7 @@ import difabelzone.backend.dto.response.OrderItemDTO;
 import difabelzone.backend.dto.response.PaymentDTO;
 import difabelzone.backend.dto.response.ProductDTO;
 import difabelzone.backend.entity.*;
+import difabelzone.backend.event.OrderPlacedEvent;
 import difabelzone.backend.exception.APIException;
 import difabelzone.backend.exception.ResourceNotFoundException;
 import difabelzone.backend.repository.*;
@@ -20,6 +21,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.modelmapper.ModelMapper;
+import org.springframework.context.ApplicationEventPublisher;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -61,6 +63,8 @@ class OrderServiceTest {
     private CouponService couponService;
     @Mock
     private FlashSalePriceResolver flashSalePriceResolver;
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
 
     @InjectMocks
     private OrderServiceImpl orderService;
@@ -161,10 +165,8 @@ class OrderServiceTest {
         when(paymentRepository.save(any(Payment.class))).thenReturn(payment);
         when(orderRepository.save(any(Order.class))).thenReturn(order);
         when(orderItemRepository.saveAll(anyList())).thenReturn(List.of(orderItem));
-        when(productRepository.saveAll(anyList())).thenReturn(List.of(product));
+        when(productRepository.decrementStock(anyLong(), anyInt())).thenReturn(1);
         when(cartService.deleteProductFromCart(anyLong(), anyLong())).thenReturn("deleted");
-        when(userRepository.findByEmail(emailId)).thenReturn(Optional.of(user));
-        doNothing().when(notificationService).sendNotification(any(User.class), anyString(), any(Notification.NotificationType.class));
         when(modelMapper.map(any(Product.class), eq(ProductDTO.class))).thenReturn(productDTO);
         when(modelMapper.map(any(Payment.class), eq(PaymentDTO.class))).thenReturn(paymentDTO);
 
@@ -179,10 +181,9 @@ class OrderServiceTest {
         verify(paymentRepository, times(1)).save(any(Payment.class));
         verify(orderRepository, times(1)).save(any(Order.class));
         verify(orderItemRepository, times(1)).saveAll(anyList());
-        verify(productRepository, times(1)).saveAll(anyList());
+        verify(productRepository, times(1)).decrementStock(anyLong(), anyInt());
         verify(cartService, times(1)).deleteProductFromCart(anyLong(), anyLong());
-        verify(notificationService, times(1)).sendNotification(any(User.class), anyString(), any(Notification.NotificationType.class));
-        verify(emailService, times(1)).sendOrderConfirmation(anyString(), anyString(), anyString());
+        verify(eventPublisher, times(1)).publishEvent(any(OrderPlacedEvent.class));
     }
 
     @Test
@@ -195,10 +196,8 @@ class OrderServiceTest {
         when(paymentRepository.save(any(Payment.class))).thenReturn(payment);
         when(orderRepository.save(any(Order.class))).thenReturn(order);
         when(orderItemRepository.saveAll(anyList())).thenReturn(List.of(orderItem));
-        when(productRepository.saveAll(anyList())).thenReturn(List.of(product));
+        when(productRepository.decrementStock(anyLong(), anyInt())).thenReturn(1);
         when(cartService.deleteProductFromCart(anyLong(), anyLong())).thenReturn("deleted");
-        when(userRepository.findByEmail(emailId)).thenReturn(Optional.of(user));
-        doNothing().when(notificationService).sendNotification(any(User.class), anyString(), any(Notification.NotificationType.class));
         when(modelMapper.map(any(Product.class), eq(ProductDTO.class))).thenReturn(productDTO);
         when(modelMapper.map(any(Payment.class), eq(PaymentDTO.class))).thenReturn(paymentDTO);
 
@@ -236,10 +235,8 @@ class OrderServiceTest {
         when(paymentRepository.save(any(Payment.class))).thenReturn(payment);
         when(orderRepository.save(any(Order.class))).thenReturn(order);
         when(orderItemRepository.saveAll(anyList())).thenReturn(List.of(orderItem));
-        when(productRepository.saveAll(anyList())).thenReturn(List.of(product));
+        when(productRepository.decrementStock(anyLong(), anyInt())).thenReturn(1);
         when(cartService.deleteProductFromCart(anyLong(), anyLong())).thenReturn("deleted");
-        when(userRepository.findByEmail(emailId)).thenReturn(Optional.of(user));
-        doNothing().when(notificationService).sendNotification(any(User.class), anyString(), any(Notification.NotificationType.class));
         when(modelMapper.map(any(Product.class), eq(ProductDTO.class))).thenReturn(productDTO);
         when(modelMapper.map(any(Payment.class), eq(PaymentDTO.class))).thenReturn(paymentDTO);
 
@@ -276,6 +273,7 @@ class OrderServiceTest {
         when(addressRepository.findById(1L)).thenReturn(Optional.of(address));
         when(paymentRepository.save(any(Payment.class))).thenReturn(payment);
         when(orderRepository.save(any(Order.class))).thenReturn(order);
+        when(productRepository.decrementStock(anyLong(), anyInt())).thenReturn(0);
 
         assertThatThrownBy(() -> orderService.placeOrder(emailId, 1L, "CREDIT_CARD",
                 "Stripe", "pi_123", "succeeded", "Payment successful", null))

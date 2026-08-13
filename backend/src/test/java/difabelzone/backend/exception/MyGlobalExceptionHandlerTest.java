@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest
@@ -101,5 +102,33 @@ class MyGlobalExceptionHandlerTest {
                 .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.error").value("Invalid Argument"))
                 .andExpect(jsonPath("$.message").value("id should be of type Long"));
+    }
+
+    @Test
+    @WithMockUser
+    void handleMissingRequestParameter_returns400() throws Exception {
+        mockMvc.perform(get("/test/argument-type-mismatch"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.error").value("Missing Request Parameter"))
+                .andExpect(jsonPath("$.message").value("id is required"));
+    }
+
+    @Test
+    @WithMockUser
+    void handleNoResourceFound_returns404() throws Exception {
+        mockMvc.perform(get("/test/nonexistent-endpoint"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.error").value("Not Found"));
+    }
+
+    @Test
+    @WithMockUser
+    void handleMethodNotSupported_returns405() throws Exception {
+        mockMvc.perform(post("/test/resource-not-found"))
+                .andExpect(status().isMethodNotAllowed())
+                .andExpect(jsonPath("$.status").value(405))
+                .andExpect(jsonPath("$.error").value("Method Not Allowed"));
     }
 }

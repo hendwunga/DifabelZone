@@ -26,10 +26,11 @@ public class PaymentController {
           this.authUtil = authUtil;
      }
 
-     @Operation(summary = "Charge order via Midtrans Snap", description = "Create a Midtrans Snap transaction for the given order and return the snap token + redirect URL")
+     @Operation(summary = "Charge order via Midtrans Snap", description = "Create a Midtrans Snap transaction for the given order and return the snap token + redirect URL. Send an optional Idempotency-Key header to make retries return the same transaction instead of creating a new one.")
      @PostMapping("/users/orders/{orderId}/midtrans/charge")
-     public ResponseEntity<MidtransChargeResponse> charge(@PathVariable Long orderId) {
-          MidtransChargeResponse response = midtransService.chargeOrder(authUtil.loggedInEmail(), orderId);
+     public ResponseEntity<MidtransChargeResponse> charge(@PathVariable Long orderId,
+                                                          @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey) {
+          MidtransChargeResponse response = midtransService.chargeOrder(authUtil.loggedInEmail(), orderId, idempotencyKey);
           return new ResponseEntity<>(response, HttpStatus.CREATED);
      }
 
@@ -40,10 +41,11 @@ public class PaymentController {
           return ResponseEntity.ok(status);
      }
 
-     @Operation(summary = "Charge donation via Midtrans Snap", description = "Create a Midtrans Snap transaction for the given donation and return the snap token + redirect URL")
+     @Operation(summary = "Charge donation via Midtrans Snap", description = "Create a Midtrans Snap transaction for the given donation and return the snap token + redirect URL. Send an optional Idempotency-Key header to make retries return the same transaction instead of creating a new one.")
      @PostMapping("/users/donations/{donationId}/midtrans/charge")
-     public ResponseEntity<MidtransChargeResponse> chargeDonation(@PathVariable Long donationId) {
-          MidtransChargeResponse response = midtransService.chargeDonation(authUtil.loggedInEmail(), donationId);
+     public ResponseEntity<MidtransChargeResponse> chargeDonation(@PathVariable Long donationId,
+                                                                  @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey) {
+          MidtransChargeResponse response = midtransService.chargeDonation(authUtil.loggedInEmail(), donationId, idempotencyKey);
           return new ResponseEntity<>(response, HttpStatus.CREATED);
      }
 

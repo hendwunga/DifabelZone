@@ -7,3 +7,13 @@ target/
 *~
 *.bak
 backend/images/
+
+### IDE ###
+.idea/
+*.iml
+*.iws
+*.ipr
+
+### Boilerplate / outdated tools ###
+HELP.md
+insomnia-collection.json

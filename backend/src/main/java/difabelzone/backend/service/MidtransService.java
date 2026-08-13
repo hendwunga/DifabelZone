@@ -8,11 +8,11 @@ import java.util.Map;
 
 public interface MidtransService {
 
-     MidtransChargeResponse chargeOrder(String email, Long orderId);
+     MidtransChargeResponse chargeOrder(String email, Long orderId, String idempotencyKey);
 
      MidtransTransactionStatusDTO getTransactionStatus(String email, Long orderId);
 
-     MidtransChargeResponse chargeDonation(String email, Long donationId);
+     MidtransChargeResponse chargeDonation(String email, Long donationId, String idempotencyKey);
 
      MidtransTransactionStatusDTO getDonationStatus(String email, Long donationId);
 

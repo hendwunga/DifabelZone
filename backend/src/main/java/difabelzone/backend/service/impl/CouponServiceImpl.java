@@ -82,7 +82,7 @@ public class CouponServiceImpl implements CouponService {
      public CouponAppliedDTO applyCoupon(ApplyCouponDTO applyCouponDTO) {
           Coupon coupon = findValidCoupon(normalizeCode(applyCouponDTO.code()));
 
-          BigDecimal cartTotal = BigDecimal.valueOf(applyCouponDTO.cartTotal());
+          BigDecimal cartTotal = applyCouponDTO.cartTotal();
           if (cartTotal.compareTo(BigDecimal.valueOf(coupon.getMinPurchase())) < 0) {
                throw new APIException("Minimum purchase amount is " + coupon.getMinPurchase());
           }

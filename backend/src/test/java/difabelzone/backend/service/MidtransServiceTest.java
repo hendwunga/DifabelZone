@@ -15,6 +15,7 @@ import difabelzone.backend.exception.ResourceNotFoundException;
 import difabelzone.backend.repository.DonationRepository;
 import difabelzone.backend.repository.DonationWishlistRepository;
 import difabelzone.backend.repository.OrderRepository;
+import difabelzone.backend.repository.PaymentRepository;
 import difabelzone.backend.repository.UserRepository;
 import difabelzone.backend.service.impl.MidtransApiClient;
 import difabelzone.backend.service.impl.MidtransServiceImpl;
@@ -23,6 +24,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 import org.springframework.web.client.RestClientResponseException;
 
 import java.math.BigDecimal;
@@ -34,6 +38,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
@@ -51,6 +56,8 @@ class MidtransServiceTest {
     @Mock
     private DonationWishlistRepository wishlistRepository;
     @Mock
+    private PaymentRepository paymentRepository;
+    @Mock
     private NotificationService notificationService;
     @Mock
     private EmailService emailService;
@@ -66,7 +73,7 @@ class MidtransServiceTest {
     @BeforeEach
     void setUp() {
         midtransService = new MidtransServiceImpl(midtransApiClient, orderRepository, userRepository,
-                donationRepository, wishlistRepository, notificationService, emailService);
+                donationRepository, wishlistRepository, paymentRepository, notificationService, emailService);
 
         user = new User("testuser", "test@example.com", "encoded");
         user.setUserId(1L);
@@ -98,14 +105,14 @@ class MidtransServiceTest {
 
     @Test
     void chargeOrder_success_returnsSnapToken() {
-        when(orderRepository.findById(1L)).thenReturn(Optional.of(order));
+        when(orderRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(order));
         when(midtransApiClient.isEnabled()).thenReturn(true);
         when(userRepository.findByEmail("test@example.com")).thenReturn(Optional.of(user));
         when(midtransApiClient.createSnapTransaction(anyMap()))
                 .thenReturn(Map.of("token", "snap-token-123", "redirect_url", "https://snap.example.com/123",
                         "transaction_id", "tx-1", "status_message", "Success"));
 
-        MidtransChargeResponse response = midtransService.chargeOrder("test@example.com", 1L);
+        MidtransChargeResponse response = midtransService.chargeOrder("test@example.com", 1L, null);
 
         assertThat(response.snapToken()).isEqualTo("snap-token-123");
         assertThat(response.redirectUrl()).isEqualTo("https://snap.example.com/123");
@@ -118,33 +125,75 @@ class MidtransServiceTest {
 
     @Test
     void chargeOrder_orderNotFound_throwsException() {
-        when(orderRepository.findById(99L)).thenReturn(Optional.empty());
+        when(orderRepository.findByIdForUpdate(99L)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> midtransService.chargeOrder("test@example.com", 99L))
+        assertThatThrownBy(() -> midtransService.chargeOrder("test@example.com", 99L, null))
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessageContaining("Order");
     }
 
     @Test
     void chargeOrder_notOwner_throwsException() {
-        when(orderRepository.findById(1L)).thenReturn(Optional.of(order));
+        when(orderRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(order));
 
-        assertThatThrownBy(() -> midtransService.chargeOrder("other@example.com", 1L))
+        assertThatThrownBy(() -> midtransService.chargeOrder("other@example.com", 1L, null))
                 .isInstanceOf(APIException.class)
                 .hasMessageContaining("does not belong");
     }
 
     @Test
     void chargeOrder_devMode_returnsMockToken() {
-        when(orderRepository.findById(1L)).thenReturn(Optional.of(order));
+        when(orderRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(order));
         when(midtransApiClient.isEnabled()).thenReturn(false);
 
-        MidtransChargeResponse response = midtransService.chargeOrder("test@example.com", 1L);
+        MidtransChargeResponse response = midtransService.chargeOrder("test@example.com", 1L, null);
 
         assertThat(response.snapToken()).startsWith("dev-mock-token-");
         assertThat(response.redirectUrl()).isNull();
         assertThat(order.getOrderStatus()).isEqualTo(OrderStatus.PENDING_PAYMENT);
         verify(midtransApiClient, never()).createSnapTransaction(anyMap());
+    }
+
+    @Test
+    void chargeOrder_idempotentRetry_reusesExistingSnapToken() {
+        payment.setPgSnapToken("existing-token");
+        payment.setPgRedirectUrl("https://snap.example.com/existing");
+        when(orderRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(order));
+
+        MidtransChargeResponse response = midtransService.chargeOrder("test@example.com", 1L, "order-key-1");
+
+        assertThat(response.snapToken()).isEqualTo("existing-token");
+        assertThat(response.redirectUrl()).isEqualTo("https://snap.example.com/existing");
+        verify(midtransApiClient, never()).createSnapTransaction(anyMap());
+        verify(orderRepository, never()).save(any(Order.class));
+    }
+
+    @Test
+    void chargeOrder_idempotencyKeyAlreadyUsedForAnotherPayment_throwsException() {
+        Payment otherPayment = new Payment("MIDTRANS", null, "PENDING", null, "MIDTRANS");
+        otherPayment.setPaymentId(999L);
+        when(orderRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(order));
+        when(paymentRepository.findByIdempotencyKey("shared-key"))
+                .thenReturn(Optional.of(otherPayment));
+
+        assertThatThrownBy(() -> midtransService.chargeOrder("test@example.com", 1L, "shared-key"))
+                .isInstanceOf(APIException.class)
+                .hasMessageContaining("already been used");
+    }
+
+    @Test
+    void chargeOrder_idempotencyKeyWithBlankValue_isIgnored() {
+        when(orderRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(order));
+        when(midtransApiClient.isEnabled()).thenReturn(true);
+        when(userRepository.findByEmail("test@example.com")).thenReturn(Optional.of(user));
+        when(midtransApiClient.createSnapTransaction(anyMap()))
+                .thenReturn(Map.of("token", "snap-token-456", "redirect_url", "https://snap.example.com/456",
+                        "transaction_id", "tx-2", "status_message", "Success"));
+
+        midtransService.chargeOrder("test@example.com", 1L, "   ");
+
+        verify(paymentRepository, never()).findByIdempotencyKey(anyString());
+        assertThat(payment.getIdempotencyKey()).isNull();
     }
 
     @Test
@@ -211,10 +260,10 @@ class MidtransServiceTest {
 
     @Test
     void chargeDonation_devMode_returnsMockToken() {
-        when(donationRepository.findById(1L)).thenReturn(Optional.of(donation));
+        when(donationRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(donation));
         when(midtransApiClient.isEnabled()).thenReturn(false);
 
-        MidtransChargeResponse response = midtransService.chargeDonation("test@example.com", 1L);
+        MidtransChargeResponse response = midtransService.chargeDonation("test@example.com", 1L, null);
 
         assertThat(response.snapToken()).startsWith("dev-mock-token-");
         assertThat(response.grossAmount()).isEqualByComparingTo(BigDecimal.valueOf(50000));
@@ -226,32 +275,32 @@ class MidtransServiceTest {
 
     @Test
     void chargeDonation_notOwner_throwsException() {
-        when(donationRepository.findById(1L)).thenReturn(Optional.of(donation));
+        when(donationRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(donation));
 
-        assertThatThrownBy(() -> midtransService.chargeDonation("other@example.com", 1L))
+        assertThatThrownBy(() -> midtransService.chargeDonation("other@example.com", 1L, null))
                 .isInstanceOf(APIException.class)
                 .hasMessageContaining("does not belong");
     }
 
     @Test
     void chargeDonation_donationNotFound_throwsException() {
-        when(donationRepository.findById(99L)).thenReturn(Optional.empty());
+        when(donationRepository.findByIdForUpdate(99L)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> midtransService.chargeDonation("test@example.com", 99L))
+        assertThatThrownBy(() -> midtransService.chargeDonation("test@example.com", 99L, null))
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessageContaining("Donation");
     }
 
     @Test
     void chargeDonation_success_returnsSnapToken() {
-        when(donationRepository.findById(1L)).thenReturn(Optional.of(donation));
+        when(donationRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(donation));
         when(midtransApiClient.isEnabled()).thenReturn(true);
         when(userRepository.findByEmail("test@example.com")).thenReturn(Optional.of(user));
         when(midtransApiClient.createSnapTransaction(anyMap()))
                 .thenReturn(Map.of("token", "donation-snap-token", "redirect_url", "https://snap.example.com/don",
                         "transaction_id", "tx-don-1", "status_message", "Success"));
 
-        MidtransChargeResponse response = midtransService.chargeDonation("test@example.com", 1L);
+        MidtransChargeResponse response = midtransService.chargeDonation("test@example.com", 1L, null);
 
         assertThat(response.snapToken()).isEqualTo("donation-snap-token");
         assertThat(response.grossAmount()).isEqualByComparingTo(BigDecimal.valueOf(50000));
@@ -259,6 +308,35 @@ class MidtransServiceTest {
         assertThat(donation.getPgSnapToken()).isEqualTo("donation-snap-token");
         assertThat(donation.getPgPaymentId()).isEqualTo("tx-don-1");
         verify(donationRepository, times(1)).save(donation);
+    }
+
+    @Test
+    void chargeDonation_idempotentRetry_reusesExistingSnapToken() {
+        donation.setPgSnapToken("existing-donation-token");
+        donation.setPgRedirectUrl("https://snap.example.com/don-existing");
+        when(donationRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(donation));
+
+        MidtransChargeResponse response = midtransService.chargeDonation("test@example.com", 1L, "don-key-1");
+
+        assertThat(response.snapToken()).isEqualTo("existing-donation-token");
+        verify(midtransApiClient, never()).createSnapTransaction(anyMap());
+        verify(donationRepository, never()).save(any(Donation.class));
+    }
+
+    @Test
+    void chargeDonation_idempotencyKeyAlreadyUsedForAnotherDonation_throwsException() {
+        Donation otherDonation = new Donation();
+        otherDonation.setDonationId(777L);
+        otherDonation.setWishlist(wishlist);
+        otherDonation.setDonor(user);
+        otherDonation.setAmount(BigDecimal.valueOf(1000));
+        when(donationRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(donation));
+        when(donationRepository.findByIdempotencyKey("don-shared-key"))
+                .thenReturn(Optional.of(otherDonation));
+
+        assertThatThrownBy(() -> midtransService.chargeDonation("test@example.com", 1L, "don-shared-key"))
+                .isInstanceOf(APIException.class)
+                .hasMessageContaining("already been used");
     }
 
     @Test
@@ -278,6 +356,7 @@ class MidtransServiceTest {
         when(midtransApiClient.isEnabled()).thenReturn(true);
         when(midtransApiClient.verifySignature(anyString(), anyString(), anyString(), anyString())).thenReturn(true);
         when(donationRepository.findById(1L)).thenReturn(Optional.of(donation));
+        when(donationRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(donation));
         when(wishlistRepository.save(any(DonationWishlist.class))).thenReturn(wishlist);
         doNothing().when(notificationService).sendNotification(any(User.class), anyString(), any(Notification.NotificationType.class));
         doNothing().when(emailService).sendDonationThankYou(anyString(), anyString(), anyString(), any());
@@ -303,6 +382,7 @@ class MidtransServiceTest {
         when(midtransApiClient.isEnabled()).thenReturn(true);
         when(midtransApiClient.verifySignature(anyString(), anyString(), anyString(), anyString())).thenReturn(true);
         when(donationRepository.findById(1L)).thenReturn(Optional.of(donation));
+        when(donationRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(donation));
         when(wishlistRepository.save(any(DonationWishlist.class))).thenReturn(wishlist);
         doNothing().when(notificationService).sendNotification(any(User.class), anyString(), any(Notification.NotificationType.class));
         doNothing().when(emailService).sendDonationThankYou(anyString(), anyString(), anyString(), any());
@@ -323,6 +403,7 @@ class MidtransServiceTest {
         when(midtransApiClient.isEnabled()).thenReturn(true);
         when(midtransApiClient.verifySignature(anyString(), anyString(), anyString(), anyString())).thenReturn(true);
         when(donationRepository.findById(1L)).thenReturn(Optional.of(donation));
+        when(donationRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(donation));
 
         midtransService.handleNotification(Map.of(
                 "order_id", "DON-1", "status_code", "200", "gross_amount", "50000",
@@ -341,8 +422,8 @@ class MidtransServiceTest {
 
         assertThat(result.ordersChecked()).isZero();
         assertThat(result.donationsChecked()).isZero();
-        verify(orderRepository, never()).findByPaymentPgStatusAndOrderStatus(anyString(), any());
-        verify(donationRepository, never()).findByPgStatusAndConfirmed(anyString(), anyBoolean());
+        verify(orderRepository, never()).findByPaymentPgStatusAndOrderStatus(anyString(), any(), any(Pageable.class));
+        verify(donationRepository, never()).findByPgStatusAndConfirmed(anyString(), anyBoolean(), any(Pageable.class));
     }
 
     @Test
@@ -362,9 +443,13 @@ class MidtransServiceTest {
         pendingDonation.setPgStatus("PENDING");
 
         when(midtransApiClient.isEnabled()).thenReturn(true);
-        when(orderRepository.findByPaymentPgStatusAndOrderStatus("PENDING", OrderStatus.PENDING_PAYMENT))
-                .thenReturn(List.of(pendingOrder));
-        when(donationRepository.findByPgStatusAndConfirmed("PENDING", false)).thenReturn(List.of(pendingDonation));
+        when(orderRepository.findByPaymentPgStatusAndOrderStatus(eq("PENDING"), eq(OrderStatus.PENDING_PAYMENT), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(pendingOrder)));
+        when(orderRepository.findById(7L)).thenReturn(Optional.of(pendingOrder));
+        when(donationRepository.findByPgStatusAndConfirmed(eq("PENDING"), eq(false), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(pendingDonation)));
+        when(donationRepository.findById(9L)).thenReturn(Optional.of(pendingDonation));
+        when(donationRepository.findByIdForUpdate(9L)).thenReturn(Optional.of(pendingDonation));
         when(midtransApiClient.getTransactionStatus("7"))
                 .thenReturn(Map.of("transaction_status", "settlement", "transaction_id", "tx-r-1", "status_message", "ok"));
         when(midtransApiClient.getTransactionStatus("DON-9"))
@@ -406,9 +491,12 @@ class MidtransServiceTest {
         pendingDonation.setPgStatus("PENDING");
 
         when(midtransApiClient.isEnabled()).thenReturn(true);
-        when(orderRepository.findByPaymentPgStatusAndOrderStatus("PENDING", OrderStatus.PENDING_PAYMENT))
-                .thenReturn(List.of(pendingOrder));
-        when(donationRepository.findByPgStatusAndConfirmed("PENDING", false)).thenReturn(List.of(pendingDonation));
+        when(orderRepository.findByPaymentPgStatusAndOrderStatus(eq("PENDING"), eq(OrderStatus.PENDING_PAYMENT), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(pendingOrder)));
+        when(orderRepository.findById(7L)).thenReturn(Optional.of(pendingOrder));
+        when(donationRepository.findByPgStatusAndConfirmed(eq("PENDING"), eq(false), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(pendingDonation)));
+        when(donationRepository.findById(9L)).thenReturn(Optional.of(pendingDonation));
         when(midtransApiClient.getTransactionStatus("7"))
                 .thenThrow(new RestClientResponseException("boom", 500, "Internal Server Error", null, null, null));
         when(midtransApiClient.getTransactionStatus("DON-9"))

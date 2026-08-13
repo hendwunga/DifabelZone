@@ -60,6 +60,9 @@ public class Donation {
     @Column(length = 500)
     private String pgResponseMessage;
 
+    @Column(name = "idempotency_key", length = 64)
+    private String idempotencyKey;
+
     @Column(nullable = false)
     private boolean confirmed = false;
 }

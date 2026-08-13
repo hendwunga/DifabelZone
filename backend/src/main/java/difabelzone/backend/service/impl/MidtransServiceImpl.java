@@ -15,20 +15,26 @@ import difabelzone.backend.exception.ResourceNotFoundException;
 import difabelzone.backend.repository.DonationRepository;
 import difabelzone.backend.repository.DonationWishlistRepository;
 import difabelzone.backend.repository.OrderRepository;
+import difabelzone.backend.repository.PaymentRepository;
 import difabelzone.backend.repository.UserRepository;
 import difabelzone.backend.service.EmailService;
 import difabelzone.backend.service.MidtransService;
 import difabelzone.backend.service.NotificationService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestClientResponseException;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -39,33 +45,57 @@ public class MidtransServiceImpl implements MidtransService {
 
     private static final String DONATION_ORDER_PREFIX = "DON-";
 
+    private static final int RECONCILE_PAGE_SIZE = 100;
+
     private final MidtransApiClient midtransApiClient;
     private final OrderRepository orderRepository;
     private final UserRepository userRepository;
     private final DonationRepository donationRepository;
     private final DonationWishlistRepository wishlistRepository;
+    private final PaymentRepository paymentRepository;
     private final NotificationService notificationService;
     private final EmailService emailService;
 
+    @Lazy
+    @Autowired
+    private MidtransServiceImpl self;
+
     public MidtransServiceImpl(MidtransApiClient midtransApiClient, OrderRepository orderRepository,
                                UserRepository userRepository, DonationRepository donationRepository,
-                               DonationWishlistRepository wishlistRepository,
+                               DonationWishlistRepository wishlistRepository, PaymentRepository paymentRepository,
                                NotificationService notificationService, EmailService emailService) {
         this.midtransApiClient = midtransApiClient;
         this.orderRepository = orderRepository;
         this.userRepository = userRepository;
         this.donationRepository = donationRepository;
         this.wishlistRepository = wishlistRepository;
+        this.paymentRepository = paymentRepository;
         this.notificationService = notificationService;
         this.emailService = emailService;
     }
 
     @Override
-    public MidtransChargeResponse chargeOrder(String email, Long orderId) {
-        Order order = findOwnedOrder(email, orderId);
+    @Transactional
+    public MidtransChargeResponse chargeOrder(String email, Long orderId, String idempotencyKey) {
+        Order order = findOwnedOrderForCharge(email, orderId);
         Payment payment = order.getPayment();
         if (payment == null) {
             throw new APIException("Payment not found for order " + orderId);
+        }
+
+        String key = normalizeKey(idempotencyKey);
+        if (key != null) {
+            paymentRepository.findByIdempotencyKey(key).ifPresent(existing -> {
+                if (!existing.getPaymentId().equals(payment.getPaymentId())) {
+                    throw new APIException("Idempotency key has already been used for a different payment");
+                }
+            });
+        }
+
+        if (payment.getPgSnapToken() != null) {
+            log.info("Reusing existing Snap transaction for order {} (idempotent retry)", orderId);
+            return new MidtransChargeResponse(orderId, payment.getPgSnapToken(),
+                    payment.getPgRedirectUrl(), order.getTotalAmount());
         }
 
         if (!midtransApiClient.isEnabled()) {
@@ -75,6 +105,7 @@ public class MidtransServiceImpl implements MidtransService {
             payment.setPgStatus("PENDING");
             payment.setPgSnapToken(mockToken);
             payment.setPgRedirectUrl(null);
+            payment.setIdempotencyKey(key);
             order.setOrderStatus(OrderStatus.PENDING_PAYMENT);
             orderRepository.save(order);
             return new MidtransChargeResponse(orderId, mockToken, null, order.getTotalAmount());
@@ -105,6 +136,7 @@ public class MidtransServiceImpl implements MidtransService {
             payment.setPgResponseMessage((String) response.getOrDefault("status_message", "Snap transaction created"));
             payment.setPgSnapToken(token);
             payment.setPgRedirectUrl(redirectUrl);
+            payment.setIdempotencyKey(key);
             order.setOrderStatus(OrderStatus.PENDING_PAYMENT);
             orderRepository.save(order);
 
@@ -116,6 +148,7 @@ public class MidtransServiceImpl implements MidtransService {
     }
 
     @Override
+    @Transactional
     public MidtransTransactionStatusDTO getTransactionStatus(String email, Long orderId) {
         Order order = findOwnedOrder(email, orderId);
 
@@ -140,13 +173,29 @@ public class MidtransServiceImpl implements MidtransService {
     }
 
     @Override
-    public MidtransChargeResponse chargeDonation(String email, Long donationId) {
-        Donation donation = findOwnedDonation(email, donationId);
+    @Transactional
+    public MidtransChargeResponse chargeDonation(String email, Long donationId, String idempotencyKey) {
+        Donation donation = findOwnedDonationForCharge(email, donationId);
         if (donation.getWishlist().getStatus() != DonationWishlist.WishlistStatus.ACTIVE) {
             throw new APIException("This wishlist is no longer accepting donations");
         }
         if (donation.isConfirmed()) {
             throw new APIException("Donation is already confirmed");
+        }
+
+        String key = normalizeKey(idempotencyKey);
+        if (key != null) {
+            donationRepository.findByIdempotencyKey(key).ifPresent(existing -> {
+                if (!existing.getDonationId().equals(donation.getDonationId())) {
+                    throw new APIException("Idempotency key has already been used for a different donation");
+                }
+            });
+        }
+
+        if (donation.getPgSnapToken() != null) {
+            log.info("Reusing existing Snap transaction for donation {} (idempotent retry)", donationId);
+            return new MidtransChargeResponse(donationId, donation.getPgSnapToken(),
+                    donation.getPgRedirectUrl(), donation.getAmount());
         }
 
         if (!midtransApiClient.isEnabled()) {
@@ -156,6 +205,7 @@ public class MidtransServiceImpl implements MidtransService {
             donation.setPgStatus("PENDING");
             donation.setPgSnapToken(mockToken);
             donation.setPgRedirectUrl(null);
+            donation.setIdempotencyKey(key);
             donationRepository.save(donation);
             return new MidtransChargeResponse(donationId, mockToken, null, donation.getAmount());
         }
@@ -185,6 +235,7 @@ public class MidtransServiceImpl implements MidtransService {
             donation.setPgResponseMessage((String) response.getOrDefault("status_message", "Snap transaction created"));
             donation.setPgSnapToken(token);
             donation.setPgRedirectUrl(redirectUrl);
+            donation.setIdempotencyKey(key);
             donationRepository.save(donation);
 
             log.info("Midtrans Snap transaction created for donation {}: token={}, transactionId={}", donationId, token, transactionId);
@@ -195,6 +246,7 @@ public class MidtransServiceImpl implements MidtransService {
     }
 
     @Override
+    @Transactional
     public MidtransTransactionStatusDTO getDonationStatus(String email, Long donationId) {
         Donation donation = findOwnedDonation(email, donationId);
 
@@ -220,6 +272,7 @@ public class MidtransServiceImpl implements MidtransService {
     }
 
     @Override
+    @Transactional
     public void handleNotification(Map<String, Object> payload) {
         if (!midtransApiClient.isEnabled()) {
             log.info("DEV MODE (Midtrans not configured): ignoring notification {}", payload);
@@ -246,7 +299,6 @@ public class MidtransServiceImpl implements MidtransService {
     }
 
     @Override
-    @Transactional
     public MidtransReconciliationDTO reconcilePendingPayments() {
         if (!midtransApiClient.isEnabled()) {
             log.info("DEV MODE (Midtrans not configured): skipping reconciliation");
@@ -259,43 +311,72 @@ public class MidtransServiceImpl implements MidtransService {
         int donationsUpdated = 0;
         int errors = 0;
 
-        List<Order> pendingOrders = orderRepository
-                .findByPaymentPgStatusAndOrderStatus("PENDING", OrderStatus.PENDING_PAYMENT);
-        for (Order order : pendingOrders) {
-            ordersChecked++;
-            try {
-                Map<String, Object> response = midtransApiClient.getTransactionStatus(order.getOrderId().toString());
-                applyStatus(order, response);
-                if (!"PENDING".equalsIgnoreCase(order.getPayment().getPgStatus())) {
-                    ordersUpdated++;
+        Pageable pageRequest = PageRequest.of(0, RECONCILE_PAGE_SIZE);
+        Page<Order> pendingOrdersPage;
+        do {
+            pendingOrdersPage = orderRepository
+                    .findByPaymentPgStatusAndOrderStatus("PENDING", OrderStatus.PENDING_PAYMENT, pageRequest);
+            for (Order order : pendingOrdersPage.getContent()) {
+                ordersChecked++;
+                try {
+                    String pgStatus = transactionalProxy().reconcileOrder(order.getOrderId());
+                    if (!"PENDING".equalsIgnoreCase(pgStatus)) {
+                        ordersUpdated++;
+                    }
+                    log.info("Reconciled order {} -> {}", order.getOrderId(), pgStatus);
+                } catch (Exception e) {
+                    errors++;
+                    log.warn("Failed to reconcile order {}: {}", order.getOrderId(), e.getMessage());
                 }
-                log.info("Reconciled order {} -> {}", order.getOrderId(), order.getPayment().getPgStatus());
-            } catch (Exception e) {
-                errors++;
-                log.warn("Failed to reconcile order {}: {}", order.getOrderId(), e.getMessage());
             }
-        }
+            pageRequest = pendingOrdersPage.nextPageable();
+        } while (pendingOrdersPage.hasNext());
 
-        List<Donation> pendingDonations = donationRepository.findByPgStatusAndConfirmed("PENDING", false);
-        for (Donation donation : pendingDonations) {
-            donationsChecked++;
-            try {
-                Map<String, Object> response = midtransApiClient
-                        .getTransactionStatus(DONATION_ORDER_PREFIX + donation.getDonationId());
-                applyDonationStatus(donation, response);
-                if (!"PENDING".equalsIgnoreCase(donation.getPgStatus())) {
-                    donationsUpdated++;
+        Pageable donationPageRequest = PageRequest.of(0, RECONCILE_PAGE_SIZE);
+        Page<Donation> pendingDonationsPage;
+        do {
+            pendingDonationsPage = donationRepository.findByPgStatusAndConfirmed("PENDING", false, donationPageRequest);
+            for (Donation donation : pendingDonationsPage.getContent()) {
+                donationsChecked++;
+                try {
+                    String pgStatus = transactionalProxy().reconcileDonation(donation.getDonationId());
+                    if (!"PENDING".equalsIgnoreCase(pgStatus)) {
+                        donationsUpdated++;
+                    }
+                    log.info("Reconciled donation {} -> {}", donation.getDonationId(), pgStatus);
+                } catch (Exception e) {
+                    errors++;
+                    log.warn("Failed to reconcile donation {}: {}", donation.getDonationId(), e.getMessage());
                 }
-                log.info("Reconciled donation {} -> {}", donation.getDonationId(), donation.getPgStatus());
-            } catch (Exception e) {
-                errors++;
-                log.warn("Failed to reconcile donation {}: {}", donation.getDonationId(), e.getMessage());
             }
-        }
+            donationPageRequest = pendingDonationsPage.nextPageable();
+        } while (pendingDonationsPage.hasNext());
 
         log.info("Midtrans reconciliation finished: {} orders checked ({} updated), {} donations checked ({} updated), {} errors",
                 ordersChecked, ordersUpdated, donationsChecked, donationsUpdated, errors);
         return new MidtransReconciliationDTO(ordersChecked, ordersUpdated, donationsChecked, donationsUpdated, errors);
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public String reconcileOrder(Long orderId) {
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new ResourceNotFoundException("Order", "orderId", orderId));
+        Map<String, Object> response = midtransApiClient.getTransactionStatus(orderId.toString());
+        applyStatus(order, response);
+        return order.getPayment() != null ? order.getPayment().getPgStatus() : "UNKNOWN";
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public String reconcileDonation(Long donationId) {
+        Donation donation = donationRepository.findById(donationId)
+                .orElseThrow(() -> new ResourceNotFoundException("Donation", "donationId", donationId));
+        Map<String, Object> response = midtransApiClient.getTransactionStatus(DONATION_ORDER_PREFIX + donationId);
+        applyDonationStatus(donation, response);
+        return donation.getPgStatus() != null ? donation.getPgStatus() : "UNKNOWN";
+    }
+
+    private MidtransServiceImpl transactionalProxy() {
+        return self != null ? self : this;
     }
 
     private void applyStatus(Order order, Map<String, Object> response) {
@@ -348,7 +429,14 @@ public class MidtransServiceImpl implements MidtransService {
     }
 
     private void confirmDonation(Donation donation) {
-        if (donation.isConfirmed()) {
+        // Pessimistically lock the donation row so that two concurrent settlement
+        // notifications cannot both pass the isConfirmed() guard and double-count.
+        Donation locked = donationRepository.findByIdForUpdate(donation.getDonationId())
+                .orElseThrow(() -> new ResourceNotFoundException("Donation", "donationId", donation.getDonationId()));
+        if (locked.isConfirmed()) {
+            // Keep the managed instance in sync with the committed row so a later flush
+            // cannot revert the flag back to false.
+            donation.setConfirmed(true);
             return;
         }
 
@@ -400,6 +488,31 @@ public class MidtransServiceImpl implements MidtransService {
             throw new APIException("Order does not belong to the current user");
         }
         return order;
+    }
+
+    private Order findOwnedOrderForCharge(String email, Long orderId) {
+        Order order = orderRepository.findByIdForUpdate(orderId)
+                .orElseThrow(() -> new ResourceNotFoundException("Order", "orderId", orderId));
+        if (order.getEmail() != null && !order.getEmail().equalsIgnoreCase(email)) {
+            throw new APIException("Order does not belong to the current user");
+        }
+        return order;
+    }
+
+    private Donation findOwnedDonationForCharge(String email, Long donationId) {
+        Donation donation = donationRepository.findByIdForUpdate(donationId)
+                .orElseThrow(() -> new ResourceNotFoundException("Donation", "donationId", donationId));
+        if (donation.getDonor().getEmail() != null && !donation.getDonor().getEmail().equalsIgnoreCase(email)) {
+            throw new APIException("Donation does not belong to the current user");
+        }
+        return donation;
+    }
+
+    private String normalizeKey(String idempotencyKey) {
+        if (idempotencyKey == null || idempotencyKey.isBlank()) {
+            return null;
+        }
+        return idempotencyKey.trim();
     }
 
     private Long parseOrderId(String orderId) {

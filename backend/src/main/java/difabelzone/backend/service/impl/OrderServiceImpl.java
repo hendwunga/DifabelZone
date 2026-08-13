@@ -4,16 +4,16 @@ package difabelzone.backend.service.impl;
 import difabelzone.backend.exception.APIException;
 import difabelzone.backend.exception.ResourceNotFoundException;
 import difabelzone.backend.entity.*;
+import difabelzone.backend.event.OrderPlacedEvent;
 import difabelzone.backend.dto.response.OrderDTO;
 import difabelzone.backend.dto.response.OrderItemDTO;
 import difabelzone.backend.dto.response.PagedResponse;
 import difabelzone.backend.dto.response.PaymentDTO;
 import difabelzone.backend.dto.response.ProductDTO;
 import difabelzone.backend.repository.*;
-import difabelzone.backend.repository.UserRepository;
 import jakarta.transaction.Transactional;
 import org.modelmapper.ModelMapper;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -26,8 +26,6 @@ import java.util.ArrayList;
 import java.util.List;
 import difabelzone.backend.service.OrderService;
 import difabelzone.backend.service.CartService;
-import difabelzone.backend.service.NotificationService;
-import difabelzone.backend.service.EmailService;
 import difabelzone.backend.service.CouponService;
 
 @Service
@@ -41,13 +39,11 @@ public class OrderServiceImpl implements OrderService {
        private final CartService cartService;
        private final ModelMapper modelMapper;
        private final ProductRepository productRepository;
-        private final NotificationService notificationService;
-        private final UserRepository userRepository;
-        private final EmailService emailService;
-        private final CouponService couponService;
-        private final FlashSalePriceResolver flashSalePriceResolver;
+         private final CouponService couponService;
+         private final FlashSalePriceResolver flashSalePriceResolver;
+         private final ApplicationEventPublisher eventPublisher;
 
-       public OrderServiceImpl(CartRepository cartRepository, AddressRepository addressRepository, OrderItemRepository orderItemRepository, OrderRepository orderRepository, PaymentRepository paymentRepository, CartService cartService, ModelMapper modelMapper, ProductRepository productRepository, NotificationService notificationService, UserRepository userRepository, EmailService emailService, CouponService couponService, FlashSalePriceResolver flashSalePriceResolver) {
+       public OrderServiceImpl(CartRepository cartRepository, AddressRepository addressRepository, OrderItemRepository orderItemRepository, OrderRepository orderRepository, PaymentRepository paymentRepository, CartService cartService, ModelMapper modelMapper, ProductRepository productRepository, CouponService couponService, FlashSalePriceResolver flashSalePriceResolver, ApplicationEventPublisher eventPublisher) {
           this.cartRepository = cartRepository;
           this.addressRepository = addressRepository;
           this.orderItemRepository = orderItemRepository;
@@ -56,11 +52,9 @@ public class OrderServiceImpl implements OrderService {
           this.cartService = cartService;
           this.modelMapper = modelMapper;
           this.productRepository = productRepository;
-           this.notificationService = notificationService;
-           this.userRepository = userRepository;
-           this.emailService = emailService;
            this.couponService = couponService;
            this.flashSalePriceResolver = flashSalePriceResolver;
+           this.eventPublisher = eventPublisher;
       }
 
      @Transactional
@@ -88,8 +82,8 @@ public class OrderServiceImpl implements OrderService {
           BigDecimal couponDiscount = null;
           String appliedCouponCode = null;
           if (couponCode != null && !couponCode.isBlank()) {
-               difabelzone.backend.dto.response.CouponAppliedDTO applied = couponService.applyCoupon(
-                       new difabelzone.backend.dto.request.ApplyCouponDTO(couponCode, cartTotal.doubleValue()));
+                difabelzone.backend.dto.response.CouponAppliedDTO applied = couponService.applyCoupon(
+                        new difabelzone.backend.dto.request.ApplyCouponDTO(couponCode, cartTotal));
                couponDiscount = applied.discountAmount();
                appliedCouponCode = applied.couponCode();
                totalAmount = applied.finalTotal();
@@ -115,10 +109,11 @@ public class OrderServiceImpl implements OrderService {
 
           for (CartItem cartItem : cartItems) {
                Product product = cartItem.getProduct();
-               Integer stock = product.getQuantity();
-               if (stock == null || stock < cartItem.getQuantity()) {
+               int reserved = productRepository.decrementStock(product.getProductId(), cartItem.getQuantity());
+               if (reserved == 0) {
                     throw new APIException("Insufficient stock for " + product.getProductName()
-                            + ". Available: " + (stock != null ? stock : 0) + ", Requested: " + cartItem.getQuantity());
+                            + ". Available: " + (product.getQuantity() != null ? product.getQuantity() : 0)
+                            + ", Requested: " + cartItem.getQuantity());
                }
           }
 
@@ -135,13 +130,10 @@ public class OrderServiceImpl implements OrderService {
 
           orderItems = orderItemRepository.saveAll(orderItems);
 
-          List<Product> updatedProducts = cart.getCartItems().stream().map(item -> {
-               Product product = item.getProduct();
-               product.setQuantity(product.getQuantity() - item.getQuantity());
-               cartService.deleteProductFromCart(cart.getCartId(), product.getProductId());
-               return product;
-          }).toList();
-          productRepository.saveAll(updatedProducts);
+          List<CartItem> itemsToRemove = new ArrayList<>(cart.getCartItems());
+          for (CartItem item : itemsToRemove) {
+               cartService.deleteProductFromCart(cart.getCartId(), item.getProduct().getProductId());
+          }
 
             List<OrderItemDTO> orderItemDTOS = orderItems.stream()
                     .map(this::toOrderItemDTO)
@@ -159,13 +151,7 @@ public class OrderServiceImpl implements OrderService {
                    addressId
            );
 
-          userRepository.findByEmail(emailId).ifPresent(user -> {
-                   notificationService.sendNotification(user,
-                           "Order #" + savedOrder.getOrderId() + " has been placed successfully! Total: Rp" + savedOrder.getTotalAmount(),
-                           difabelzone.backend.entity.Notification.NotificationType.ORDER);
-                   emailService.sendOrderConfirmation(user.getEmail(),
-                           String.valueOf(savedOrder.getOrderId()), user.getUserName());
-          });
+          eventPublisher.publishEvent(new OrderPlacedEvent(savedOrder.getOrderId(), emailId));
 
            return orderDTO;
      }
