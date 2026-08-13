@@ -37,6 +37,9 @@ public class Payment {
      @Column(name = "pg_redirect_url")
      private String pgRedirectUrl;
 
+     @Column(name = "idempotency_key", length = 64)
+     private String idempotencyKey;
+
 
      public Payment(String paymentMethod, String pgPaymentId, String pgStatus,
                     String pgResponseMessage, String pgName) {

@@ -1,0 +1,1 @@
+ALTER TABLE donation_wishlists ADD COLUMN version BIGINT NOT NULL DEFAULT 0;

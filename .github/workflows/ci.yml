@@ -98,17 +98,34 @@ jobs:
 
       - name: Smoke test
         run: |
+          set -euo pipefail
+          # No JWT_SECRET override needed: the h2 profile ships a valid dev secret.
           docker run -d --name difabelzone-test \
             -p 8088:8088 \
             -e SPRING_PROFILES_ACTIVE=h2 \
-            -e JWT_SECRET=${{ secrets.JWT_SECRET || 'test-secret-key-for-ci-32chars-minimum-length!!' }} \
             difabelzone-backend:${{ github.sha }}
-          sleep 20
+
+          # Always clean up the container, even if a check below fails.
+          trap 'docker rm -f difabelzone-test >/dev/null 2>&1 || true' EXIT
+
+          echo "=== Waiting for app to become ready ==="
+          for i in $(seq 1 30); do
+            if curl -sf http://localhost:8088/api/v1/public/categories >/dev/null; then
+              break
+            fi
+            sleep 2
+            if [ "$i" -eq 30 ]; then
+              echo "App did not become ready in time. Container logs:" >&2
+              docker logs difabelzone-test >&2 || true
+              exit 1
+            fi
+          done
+
           echo "=== Health check ==="
           curl -sf http://localhost:8088/api/v1/public/categories | head -c 100
           echo ""
           echo "=== OpenAPI spec ==="
-          curl -sf http://localhost:8088/api/v1/v3/api-docs | head -c 100
+          curl -sf http://localhost:8088/api/v1/api-docs | head -c 100
           echo ""
           echo "=== Login ==="
           curl -sf -X POST http://localhost:8088/api/v1/auth/signin \
@@ -118,4 +135,3 @@ jobs:
           echo "=== Donation wishlists ==="
           curl -sf http://localhost:8088/api/v1/public/donation-wishlists | head -c 100
           echo ""
-          docker stop difabelzone-test

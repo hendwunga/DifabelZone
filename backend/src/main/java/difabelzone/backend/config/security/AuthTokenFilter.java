@@ -63,7 +63,7 @@ public class AuthTokenFilter extends OncePerRequestFilter {
                 return headerAuth.substring(7);
            }
            String jwt = jwtUtils.getJwtFromCookies(request);
-           logger.debug("AuthTokenFilter.java: {}", jwt);
+           logger.debug("JWT cookie present for URI: {}", request.getRequestURI());
            return jwt;
       }
 }

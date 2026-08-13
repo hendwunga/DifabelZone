@@ -149,35 +149,13 @@ public class AuthController {
                   signUpRequest.getEmail(),
                   encoder.encode(signUpRequest.getPassword()));
 
-          Set<String> strRoles = signUpRequest.getRole();
+          // Roles are assigned by the server only. Public signup always grants ROLE_USER;
+          // privileged roles (ROLE_SELLER/ROLE_ADMIN) are granted by an admin via /admin/users/{id}/role,
+          // never from the client request.
+          Role userRole = roleRepository.findByRoleName(AppRole.ROLE_USER)
+                  .orElseThrow(() -> new RuntimeException("Error: Role is not found."));
           Set<Role> roles = new HashSet<>();
-
-          if (strRoles == null) {
-               Role userRole = roleRepository.findByRoleName(AppRole.ROLE_USER)
-                       .orElseThrow(() -> new RuntimeException("Error: Role is not found."));
-               roles.add(userRole);
-          } else {
-               strRoles.forEach(role -> {
-                    switch (role) {
-                         case "admin":
-                              Role adminRole = roleRepository.findByRoleName(AppRole.ROLE_ADMIN)
-                                      .orElseThrow(() -> new RuntimeException("Error: Role is not found."));
-                              roles.add(adminRole);
-
-                              break;
-                         case "seller":
-                              Role modRole = roleRepository.findByRoleName(AppRole.ROLE_SELLER)
-                                      .orElseThrow(() -> new RuntimeException("Error: Role is not found."));
-                              roles.add(modRole);
-
-                              break;
-                         default:
-                              Role userRole = roleRepository.findByRoleName(AppRole.ROLE_USER)
-                                      .orElseThrow(() -> new RuntimeException("Error: Role is not found."));
-                              roles.add(userRole);
-                    }
-               });
-          }
+          roles.add(userRole);
 
           user.setRoles(roles);
           user.setEmailVerified(false);
@@ -219,6 +197,12 @@ public class AuthController {
       @PostMapping("/signout")
       public ResponseEntity<?> signoutUser(jakarta.servlet.http.HttpServletRequest httpRequest){
            String jwt = jwtUtils.getJwtFromCookies(httpRequest);
+           if (jwt == null) {
+                String headerAuth = httpRequest.getHeader("Authorization");
+                if (headerAuth != null && headerAuth.startsWith("Bearer ")) {
+                     jwt = headerAuth.substring(7);
+                }
+           }
            if (jwt != null) {
                 jwtUtils.blacklistToken(jwt);
            }

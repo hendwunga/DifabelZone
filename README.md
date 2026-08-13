@@ -223,7 +223,7 @@ Without a `MIDTRANS_SERVER_KEY`, the app runs in **dev-mock mode** (fake snap to
 | `RECAPTCHA_SECRET_KEY` | no | *(empty)* | reCAPTCHA (disabled if empty) |
 | `SENDGRID_API_KEY` | no | *(empty)* | SendGrid (email disabled if empty) |
 | `MIDTRANS_SERVER_KEY` / `CLIENT_KEY` | no | *(empty)* | Midtrans (dev-mock if empty) |
-| `IMAGE_BASE_URL` | no | `http://localhost:8088/images` | Product image base URL |
+| `IMAGE_BASE_URL` | no | `http://localhost:8088/api/v1/images` | Product image base URL |
 | `FRONTEND_URL` | no | `http://localhost:5173/` | CORS allowed origin |
 
 ---

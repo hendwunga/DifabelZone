@@ -4,7 +4,7 @@ services:
     environment:
       POSTGRES_DB: difabelzone
       POSTGRES_USER: difabelzone
-      POSTGRES_PASSWORD: difabelzone_dev
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-difabelzone_dev}
     ports:
       - "5433:5432"
     volumes:
@@ -33,7 +33,8 @@ services:
       - "8088:8088"
     environment:
       SPRING_PROFILES_ACTIVE: docker
-      JWT_SECRET: dev-jwt-secret-key-for-development-only
+      JWT_SECRET: ${JWT_SECRET:-DARhLepj9S8ZbZ/XUfPlCkWq1x7q5VyVqQFTuHCq7ikSiShvHV31FsWOiOF+xrjG5r5eJBJonqhkuTftMkLVGQ==}
+      DB_PASSWORD: ${DB_PASSWORD:-difabelzone_dev}
       RECAPTCHA_SECRET_KEY: ""
       SENDGRID_API_KEY: ""
       MIDTRANS_SERVER_KEY: ""

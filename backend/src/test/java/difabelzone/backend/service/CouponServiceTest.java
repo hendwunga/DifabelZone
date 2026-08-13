@@ -162,7 +162,7 @@ class CouponServiceTest {
     void applyCoupon_success_calculatesDiscount() {
         when(couponRepository.findByCodeAndIsActiveTrue("DISABEL10")).thenReturn(Optional.of(coupon));
 
-        CouponAppliedDTO result = couponService.applyCoupon(new ApplyCouponDTO("DISABEL10", 250000.0));
+        CouponAppliedDTO result = couponService.applyCoupon(new ApplyCouponDTO("DISABEL10", BigDecimal.valueOf(250000)));
 
         assertThat(result.discountAmount()).isEqualByComparingTo(BigDecimal.valueOf(25000));
         assertThat(result.finalTotal()).isEqualByComparingTo(BigDecimal.valueOf(225000));
@@ -172,7 +172,7 @@ class CouponServiceTest {
     void applyCoupon_success_codeIsCaseInsensitive() {
         when(couponRepository.findByCodeAndIsActiveTrue("DISABEL10")).thenReturn(Optional.of(coupon));
 
-        CouponAppliedDTO result = couponService.applyCoupon(new ApplyCouponDTO("disabel10", 250000.0));
+        CouponAppliedDTO result = couponService.applyCoupon(new ApplyCouponDTO("disabel10", BigDecimal.valueOf(250000)));
 
         assertThat(result.couponCode()).isEqualTo("DISABEL10");
         assertThat(result.finalTotal()).isEqualByComparingTo(BigDecimal.valueOf(225000));
@@ -182,7 +182,7 @@ class CouponServiceTest {
     void applyCoupon_discountCappedByMaxDiscount() {
         when(couponRepository.findByCodeAndIsActiveTrue("DISABEL10")).thenReturn(Optional.of(coupon));
 
-        CouponAppliedDTO result = couponService.applyCoupon(new ApplyCouponDTO("DISABEL10", 1000000.0));
+        CouponAppliedDTO result = couponService.applyCoupon(new ApplyCouponDTO("DISABEL10", BigDecimal.valueOf(1000000)));
 
         assertThat(result.discountAmount()).isEqualByComparingTo(BigDecimal.valueOf(50000));
         assertThat(result.finalTotal()).isEqualByComparingTo(BigDecimal.valueOf(950000));
@@ -192,7 +192,7 @@ class CouponServiceTest {
     void applyCoupon_invalidCode_throwsException() {
         when(couponRepository.findByCodeAndIsActiveTrue("INVALID")).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> couponService.applyCoupon(new ApplyCouponDTO("INVALID", 250000.0)))
+        assertThatThrownBy(() -> couponService.applyCoupon(new ApplyCouponDTO("INVALID", BigDecimal.valueOf(250000))))
                 .isInstanceOf(APIException.class)
                 .hasMessageContaining("Invalid or expired coupon code");
     }
@@ -202,7 +202,7 @@ class CouponServiceTest {
         coupon.setExpiresAt(LocalDate.now().minusDays(1));
         when(couponRepository.findByCodeAndIsActiveTrue("DISABEL10")).thenReturn(Optional.of(coupon));
 
-        assertThatThrownBy(() -> couponService.applyCoupon(new ApplyCouponDTO("DISABEL10", 250000.0)))
+        assertThatThrownBy(() -> couponService.applyCoupon(new ApplyCouponDTO("DISABEL10", BigDecimal.valueOf(250000))))
                 .isInstanceOf(APIException.class)
                 .hasMessageContaining("expired");
     }
@@ -211,7 +211,7 @@ class CouponServiceTest {
     void applyCoupon_belowMinPurchase_throwsException() {
         when(couponRepository.findByCodeAndIsActiveTrue("DISABEL10")).thenReturn(Optional.of(coupon));
 
-        assertThatThrownBy(() -> couponService.applyCoupon(new ApplyCouponDTO("DISABEL10", 50000.0)))
+        assertThatThrownBy(() -> couponService.applyCoupon(new ApplyCouponDTO("DISABEL10", BigDecimal.valueOf(50000))))
                 .isInstanceOf(APIException.class)
                 .hasMessageContaining("Minimum purchase amount");
     }

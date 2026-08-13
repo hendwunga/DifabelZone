@@ -8,11 +8,12 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
+import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
-import org.springframework.security.config.annotation.web.configuration.WebSecurityCustomizer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -28,22 +29,14 @@ public class SecurityConfig {
      private final AuthEntryPointJwt unauthorizedHandler;
      private final JwtUtils jwtUtils;
 
+     @Value("${spring.h2.console.enabled:false}")
+     private boolean h2ConsoleEnabled;
+
      public SecurityConfig(UserDetailsServiceImpl userDetailsService, AuthEntryPointJwt unauthorizedHandler,
                            JwtUtils jwtUtils) {
           this.userDetailsService = userDetailsService;
           this.unauthorizedHandler = unauthorizedHandler;
           this.jwtUtils = jwtUtils;
-     }
-
-     @Bean
-     public org.springframework.web.filter.CommonsRequestLoggingFilter logFilter() {
-         org.springframework.web.filter.CommonsRequestLoggingFilter filter = new org.springframework.web.filter.CommonsRequestLoggingFilter();
-         filter.setIncludeQueryString(true);
-         filter.setIncludePayload(true);
-         filter.setMaxPayloadLength(10000);
-         filter.setIncludeHeaders(true);
-         filter.setAfterMessagePrefix("REQUEST: ");
-         return filter;
      }
 
      @Bean
@@ -78,24 +71,30 @@ public class SecurityConfig {
      @Bean
      public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
            http.csrf(csrf -> csrf.disable())
+                   .cors(Customizer.withDefaults())
                    .exceptionHandling(exception -> exception.authenticationEntryPoint(unauthorizedHandler))
                    .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                    .authorizeHttpRequests(auth ->
-                             auth.requestMatchers("/auth/**").permitAll()
+                    .authorizeHttpRequests(auth -> {
+                              auth.requestMatchers("/auth/**").permitAll()
                                     .requestMatchers("/ws/**").permitAll()
                                     .requestMatchers("/api-docs/**").permitAll()
                                     .requestMatchers("/swagger-ui/**").permitAll()
-                                    .requestMatchers("/h2-console/**").permitAll()
                                     .requestMatchers(HttpMethod.GET, "/public/**").permitAll()
                                     .requestMatchers(HttpMethod.POST, "/public/payments/midtrans/notification").permitAll()
                                     .requestMatchers("/public/**").hasRole("ADMIN")
                                     .requestMatchers("/admin/**").hasRole("ADMIN")
                                     .requestMatchers("/images/**").permitAll()
                                     .requestMatchers("/error").permitAll()
-                                    .requestMatchers(HttpMethod.GET, "/users/**").authenticated()
-                                    .requestMatchers(HttpMethod.POST, "/users/**").authenticated()
-                                    .anyRequest().authenticated()
-                   );
+                                     .requestMatchers(HttpMethod.GET, "/users/**").authenticated()
+                                     .requestMatchers(HttpMethod.POST, "/users/**").authenticated()
+                                     .requestMatchers(HttpMethod.PUT, "/products/**").hasRole("ADMIN")
+                                     .requestMatchers(HttpMethod.DELETE, "/products/**").hasRole("ADMIN");
+                               if (h2ConsoleEnabled) {
+                                    auth.requestMatchers("/h2-console/**").permitAll();
+                               }
+                               auth.anyRequest().authenticated();
+                          }
+                     );
 
            http.authenticationProvider(authenticationProvider());
 
@@ -109,16 +108,6 @@ public class SecurityConfig {
            );
 
            return http.build();
-     }
-
-     @Bean
-     public WebSecurityCustomizer webSecurityCustomizer() {
-          return (web -> web.ignoring().requestMatchers("/v2/api-docs",
-                  "/configuration/ui",
-                  "/swagger-resources/**",
-                  "/configuration/security",
-                  "/swagger-ui.html",
-                  "/webjars/**"));
      }
 
 }

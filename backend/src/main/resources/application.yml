@@ -1,6 +1,12 @@
 spring:
   profiles:
     active: h2
+  application:
+    name: difabelzone-backend
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 10MB
 springdoc:
   default-produces-media-type: application/json
   api-docs:

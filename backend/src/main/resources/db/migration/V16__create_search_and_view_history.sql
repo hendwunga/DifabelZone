@@ -13,5 +13,5 @@ create table product_view_history (
     product_id bigint not null,
     viewed_at timestamp,
     constraint fk_product_view_user foreign key (user_id) references users (user_id),
-    constraint fk_product_view_product foreign key (product_id) references products (product_id)
+    constraint fk_product_view_product foreign key (product_id) references product (product_id)
 );
